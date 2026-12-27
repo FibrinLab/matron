@@ -126,6 +126,19 @@ details ul { padding-left: 22px; }
 .big-red:active { transform: translateY(8px); box-shadow: 0 4px 0 #5a000e, 0 8px 0 6px #333; }
 .bleep p { font: 700 18px/1.35 var(--heading); min-height: 4.2em; }
 
+.stack { display: grid; gap: 20px; }
+
+/* Visiting Hours */
+.chat-log { height: 300px; overflow-y: auto; background: #fff; box-shadow: var(--sunken); padding: 12px; display: grid; gap: 10px; align-content: start; overflow-wrap: anywhere; }
+.said-matron b { color: #a80018; }
+.said-you b { color: var(--navy); }
+.chat-form label { font-weight: bold; display: block; margin-bottom: 6px; }
+.chat-form div { display: flex; gap: 8px; }
+.chat-form input { flex: 1; font: inherit; color: var(--ink); background: #fff; border: 0; box-shadow: var(--sunken); padding: 10px 12px; min-height: 44px; }
+button:disabled { color: #555; cursor: wait; }
+.chat-over { font-weight: bold; }
+.small-print { font-size: 15px; }
+
 footer { background: #0b2e19; color: #fff; text-align: center; padding: 24px 16px 30px; display: grid; gap: 12px; justify-items: center; }
 footer p { max-width: 70ch; }
 footer .led { font-size: 24px; vertical-align: middle; }

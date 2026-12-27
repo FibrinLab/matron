@@ -43,3 +43,17 @@ export function countVisitor(): number {
   writeWhole(path, String(count + 1));
   return count + 1;
 }
+
+/** How many times Claude has been asked today. Unreadable counts as spent, because the budget is real money. */
+export const visitCount = {
+  read(day: string): number {
+    try {
+      const saved = JSON.parse(readFileSync(join(dataDir(), "visits.json"), "utf8")) as { day: string; count: number };
+      if (saved.day !== day) return 0;
+      return Number.isSafeInteger(saved.count) ? saved.count : Infinity;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === "ENOENT" ? 0 : Infinity;
+    }
+  },
+  write: (day: string, count: number): void => writeWhole(join(dataDir(), "visits.json"), JSON.stringify({ day, count })),
+};

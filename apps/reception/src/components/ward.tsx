@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { Bed } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
 import { MATRON_A, MATRON_B, Pixels, TREE } from "./pixels.tsx";
+import { VisitingHours } from "./visiting-hours.tsx";
 import { Window } from "./window.tsx";
 
 const LIVE_POLL_MS = 5_000;
@@ -92,7 +93,10 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
 
         <div className="lower">
           <Handover board={board} />
-          <BleepButton />
+          <div className="stack">
+            <VisitingHours />
+            <BleepButton />
+          </div>
         </div>
       </main>
 
@@ -109,6 +113,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
       <nav className="taskbar" aria-label="Ward">
         <a href="#beds">Beds</a>
         <a href="#handover">Handover</a>
+        <a href="#visiting">Visit</a>
         <button type="button" id="calm" aria-pressed={calm} onClick={() => setCalm(!calm)}>
           {calm ? "Festive again" : "Calm down"}
         </button>
