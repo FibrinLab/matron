@@ -1,6 +1,7 @@
 // The pull requests and bleeps Matron writes, and how she avoids writing them twice (spec section 9).
 import { DAY_MS, type Patch, type SuiteRun, countTests } from "@matron/shared";
 import type { Commit, Pull } from "./github.ts";
+import { BLEEP_OPENING, PULL_OPENING, pick } from "./lines.ts";
 import type { Admission } from "./memory.ts";
 import type { Ward, WardPatient } from "./ward.ts";
 
@@ -19,7 +20,7 @@ export interface Bleep {
   ignoredForDays: number | null;
 }
 
-const HOUSE_NOTE = "_Written by Matron, an automated agent. She can't merge anything. A person needs to check this._";
+const HOUSE_NOTE = "_Written by Matron, an automated agent. She can't merge anything. A person needs to check this. That's you._";
 
 /** Text from repos and from Claude. It mustn't notify anyone, or pose as one of Matron's hidden markers. */
 export const defuse = (text: string): string => text.replace(/@(?=\w)/g, "@\u200b").replaceAll("<!--", "<\u200b!--");
@@ -80,6 +81,7 @@ function pullBody({ admission, base, before, after, attempt, diagnosis, summary,
     return `${passed} of ${total} passing`;
   };
   return [
+    pick(PULL_OPENING, admission.signature!),
     defuse(summary),
     `**Diagnosis (Claude's opinion):** ${defuse(diagnosis)}`,
     [
@@ -120,7 +122,7 @@ export async function bleep(
       ward.memory.complete(key, existing.url);
       return { url: existing.url, ignoredForDays: Math.floor((ward.now() - existing.createdAt) / DAY_MS) };
     }
-    const body = [...paragraphs, HOUSE_NOTE, marker].join("\n\n");
+    const body = [pick(BLEEP_OPENING[reason], key), ...paragraphs, HOUSE_NOTE, marker].join("\n\n");
     const url = await ward.github.openIssue(patient.repo, { title: defuse(title), body });
     ward.memory.complete(key, url);
     ward.log(`Bed ${patient.bed}: bleeped the owner, ${url}`);

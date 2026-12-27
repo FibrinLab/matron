@@ -226,6 +226,7 @@ async function gatherFacts(
       flaky: admission.baseline?.flaky ?? [],
       attempts: treatments.length,
       readmittedAfterMs: before ? admission.admittedAt - before.admittedAt : null,
+      madeItWorse: treatments.some(({ verdict }) => verdict === "worse"),
       provedReversal: Boolean(evidence?.restarted && evidence.markerGone && evidence.sourceMatches && evidence.testsMatch),
     },
     notTreated: notTreated.get(patient.id) ?? null,

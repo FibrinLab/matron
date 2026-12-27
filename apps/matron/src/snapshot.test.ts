@@ -32,15 +32,15 @@ test("the board follows a round as it happens, including the harm and the revers
   const story = frames.map((frame) => bed(frame, 3).note).filter((note, i, all) => note !== all[i - 1]);
   assert.deepEqual(story, [
     "I haven't got to this one yet.",
-    "I have my eye on this one.",
+    "I have my eye on this one. It knows what it did.",
     "Off to theatre. Nobody panic.",
-    "Baseline taken. Claude is reading the notes.",
+    "Baseline taken, so I'll know if I make it worse. Claude is reading the notes.",
     "We have a diagnosis. Whether it's right is another matter.",
-    "Treatment is going in.",
+    "Treatment is going in. Don't hover.",
     "I've made this worse. I'm putting it back.",
-    "Treatment is going in.",
+    "Treatment is going in. Don't hover.",
     "We have a diagnosis. Whether it's right is another matter.",
-    "I made this worse. I have put it back as I found it. It needs a human.",
+    "I made this worse. I have put it back as I found it. It needs a human, and I need a biscuit.",
   ]);
   assert.deepEqual([...new Set(frames.map((frame) => frame.theatre.light))].sort(), ["IN USE", "RESTORING", "VACANT"]);
 

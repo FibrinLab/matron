@@ -1,5 +1,6 @@
 // The morning handover. Code writes every fact, and Claude adds one remark (spec section 12).
 import { DAY_MS, type Finding, HOUR_MS, type Trend, type WardStatus } from "@matron/shared";
+import { AFTER_OPERATION, COMPLAINTS, NOT_MONITORED, NOT_PROVED, OBS_OVERDUE, STABLE, WATCHING, pick } from "./lines.ts";
 import type { Outcome } from "./memory.ts";
 
 export interface PatientFacts {
@@ -21,6 +22,8 @@ export interface PatientFacts {
     flaky: string[];
     attempts: number;
     readmittedAfterMs: number | null;
+    /** False if a treatment was undone only because it did nothing. */
+    madeItWorse: boolean;
     provedReversal: boolean;
   } | null;
   /** Why there wasn't one, if one was needed. */
@@ -57,29 +60,24 @@ export interface HandoverEntry {
   remark: string;
 }
 
-export function stockRemark({
-  operation,
-  status,
-  monitored,
-}: Pick<PatientFacts, "status" | "monitored"> & { operation: Pick<NonNullable<PatientFacts["operation"]>, "outcome" | "provedReversal"> | null }): string {
-  switch (operation?.outcome) {
-    case "RECOVERED":
-      return "Sitting up and taking fluids. Do try to look after this one.";
-    case "REVERSED":
-      return operation.provedReversal
-        ? "I made this worse. I have put it back as I found it. It needs a human."
-        : "I tried, and it needs a human.";
-    case "REFERRED":
-      return "This is above my pay grade, and I set my own pay grade.";
-    case "NOT_REPRODUCED":
-      return "Perfectly well the moment I looked at it. Typical.";
-    case "ABANDONED":
-      return "That didn't go to plan, and I won't pretend that it did.";
+type Remarkable = Pick<PatientFacts, "status" | "monitored" | "findings"> & {
+  operation: Pick<NonNullable<PatientFacts["operation"]>, "outcome" | "provedReversal"> | null;
+};
+
+/** What Matron says without Claude. `seed` chooses between lines that are equally true. */
+export function stockRemark({ operation, status, monitored, findings }: Remarkable, seed: string): string {
+  if (operation) {
+    const { outcome, provedReversal } = operation;
+    return pick(outcome === "REVERSED" && !provedReversal ? NOT_PROVED : AFTER_OPERATION[outcome], seed);
   }
-  if (status === "obs overdue") return "I can't look after what I can't see.";
-  if (!monitored) return "No tests, no monitor, no idea. I expected better.";
-  return status === "stable" ? "Resting comfortably. Don't touch it." : "I have my eye on this one.";
+  if (status === "obs overdue") return pick(OBS_OVERDUE, seed);
+  if (!monitored) return pick(NOT_MONITORED, seed);
+  if (status === "stable" && findings.length === 0) return pick(STABLE, seed);
+  return pick(COMPLAINTS.find(([finding]) => findings.includes(finding))?.[1] ?? WATCHING, seed);
 }
+
+/** One line per bed per round. */
+export const remarkSeed = (roundId: string, bed: number): string => `${roundId}/${bed}`;
 
 /** A remark can't carry anything that might pass for a fact, or notify anyone. */
 export const isSafeRemark = (text: string): boolean =>
@@ -99,7 +97,7 @@ export async function writeHandover(facts: HandoverFacts, voice: Voice | null): 
       continue;
     }
     const rows = sbar(patient);
-    let remark = stockRemark(patient);
+    let remark = stockRemark(patient, remarkSeed(facts.roundId, patient.bed));
     if (voice) {
       const said = await voice.remark(patient).catch(() => null);
       tokens += said?.tokens ?? 0;
@@ -138,8 +136,8 @@ function situation({ status, total, trend, findings, monitored, lastKnown }: Pat
 function background({ operation, lastPull }: PatientFacts): string[] {
   const lines: string[] = [];
   if (operation?.readmittedAfterMs != null) lines.push(`Readmitted with the same complaint after ${age(operation.readmittedAfterMs)}.`);
-  if (lastPull?.state === "merged") lines.push("You merged my last pull request.");
-  if (lastPull?.state === "closed") lines.push("You closed my last pull request without merging it.");
+  if (lastPull?.state === "merged") lines.push("You merged my last pull request. I noticed. Well done.");
+  if (lastPull?.state === "closed") lines.push("You closed my last pull request without merging it. I noticed that too.");
   if (lastPull?.state === "open" && lastPull.ageDays >= 1) {
     lines.push(`I left you a pull request ${count(lastPull.ageDays, "day")} ago. It has gone cold: ${lastPull.url}`);
   }
