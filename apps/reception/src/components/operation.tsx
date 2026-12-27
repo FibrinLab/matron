@@ -44,22 +44,24 @@ export function Operation({ bed, name }: { bed: PublicBed; name: string }) {
           </p>
           <p>Matron&apos;s own code decides that, by comparing the tests. Claude doesn&apos;t get a vote.</p>
         </li>
-        <li className={proved ? "proved" : ""} role="status">
+        <li className={proved ? "proved" : ""}>
           <h3>4. Put back</h3>
-          {reversal ? (
-            <ul>
-              {CHECKS.map(([key, label]) => (
-                <li key={key} className={reversal[key] ? "yes" : "no"}>
-                  {label}: <b>{reversal[key] ? "yes" : "no"}</b>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <>
-              <p>Restoring the checkpoint. Nobody touch anything.</p>
-              <div className="progress" aria-hidden="true" />
-            </>
-          )}
+          <div role="status">
+            {reversal ? (
+              <ul>
+                {CHECKS.map(([key, label]) => (
+                  <li key={key} className={reversal[key] ? "yes" : "no"}>
+                    {label}: <b>{reversal[key] ? "yes" : "no"}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <p>Restoring the checkpoint. Nobody touch anything.</p>
+                <div className="progress" aria-hidden="true" />
+              </>
+            )}
+          </div>
         </li>
       </ol>
     </Window>

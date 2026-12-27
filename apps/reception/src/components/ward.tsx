@@ -162,7 +162,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
 function Handover({ board }: { board: BoardSnapshot | null }) {
   const handover = board?.handover;
   return (
-    <Window title={`HANDOVER.TXT - Notepad`} id="handover" className="handover">
+    <Window title={`HANDOVER.TXT - Notepad`} id="handover" className="handover" scrolls>
       {!handover && <p>No handover yet. The night is young.</p>}
       {handover && <p className="handover-date">Round {handover.roundId}</p>}
       {handover?.entries.length === 0 && <p>Nothing to report. I don&apos;t believe it either.</p>}
