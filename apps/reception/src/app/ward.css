@@ -262,7 +262,8 @@ footer .led { font-size: 24px; vertical-align: middle; }
 .docs-pages dd { margin: 0 0 10px; }
 .docs-pages pre { margin: 0; background: #000; color: #7dff9a; padding: 12px 14px; font: 700 16px/1.6 "Courier New", monospace; overflow-x: auto; white-space: pre-line; }
 .docs-pages blockquote { font: 700 23px/1.35 var(--heading); border-left: 6px solid #d3122e; padding-left: 16px; }
-.gap { background: #fff2a8; border: 2px dashed #6b5200; padding: 10px 12px; }
+.docs-pages .links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 22px; }
+.links a { display: inline-block; padding-block: 10px; font-weight: bold; }
 @media (max-width: 860px) {
   .docs main { grid-template-columns: minmax(0, 1fr); }
   .docs-contents { position: static; }

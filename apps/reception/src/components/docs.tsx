@@ -189,18 +189,35 @@ export function Docs() {
           </Topic>
 
           <Topic id="author">
-            <p>
-              <b>Dr Akanimoh Osutuk</b> is an NHS doctor who also writes software.
-            </p>
             <blockquote>Every morning I inherit a list of patients. My GitHub repos get none of that care.</blockquote>
             <p>
-              Matron is that care, borrowed from a ward: regular observations, an early warning score, a proper handover, and owning up when something goes wrong. She was
-              built for Fly.io Hack-mas 2026.
+              I&apos;m <b>Dr Akanimoh Osutuk</b>, or doc akan: a paediatric registrar at Sheffield Children&apos;s Hospital and an NHS Clinical AI Fellow. I&apos;ve been a doctor
+              since 2019, and writing code since I was a child, starting with BASIC.
             </p>
-            {/* TODO before the page goes public: Akanimoh's own words go here. */}
-            <p className="gap">
-              <b>Still to write:</b> Akanimoh&apos;s specialty, how they came to write software, and where to find them.
+            <p>
+              On the wards you work out who&apos;s sickest, treat in a safe order, check that the treatment hasn&apos;t made things worse, and hand over clearly. My repos had
+              become the list nobody was managing. Matron, her scoring, her rollback and her bleep all come from that daily pattern. There&apos;s no single patient or incident
+              behind her.
             </p>
+            <p>
+              I&apos;m also trained as a Clinical Safety Officer, the clinician who asks how health software could hurt somebody. Early in my
+              career I built the first electronic health record where I worked, and it&apos;s still in use.
+            </p>
+            <ul className="links">
+              <li>
+                <a href="https://docakan.com">docakan.com</a>
+              </li>
+              <li>
+                <a href="https://github.com/FibrinLab">FibrinLab on GitHub</a>
+              </li>
+              <li>
+                <a href="https://github.com/Open-Nucleus">Open Nucleus on GitHub</a>
+              </li>
+              <li>
+                <a href="https://www.linkedin.com/in/akanimoh-osutuk-a59694370/">LinkedIn</a>
+              </li>
+            </ul>
+            <p>Built for Fly.io Hack-mas 2026.</p>
           </Topic>
         </Window>
       </main>
