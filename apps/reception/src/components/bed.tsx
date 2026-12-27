@@ -1,5 +1,6 @@
 import type { BoardBed, PublicBed } from "@matron/shared";
 import { Ecg } from "./ecg.tsx";
+import { harmDone } from "./operation.tsx";
 import { Window } from "./window.tsx";
 
 const FINDINGS: Record<string, string> = {
@@ -19,18 +20,11 @@ const OUTCOMES: Record<string, string> = {
   ABANDONED: "Operation abandoned",
 };
 
-const CHECKS = [
-  ["restarted", "Theatre restarted as a new process"],
-  ["markerGone", "Contamination marker gone"],
-  ["sourceMatches", "Source identical to before"],
-  ["testsMatch", "Tests match the baseline again"],
-] as const;
-
-const patientName = (repo: string) => repo.split("/")[1]!.replace(/^patient-/, "");
+export const patientName = (repo: string) => repo.split("/")[1]!.replace(/^patient-/, "");
 
 export function Bed({
-  bed, live, restoring, onPrint,
-}: { bed: BoardBed; live: boolean; restoring: boolean; onPrint: (bed: number) => void }) {
+  bed, live, onPrint,
+}: { bed: BoardBed; live: boolean; onPrint: (bed: number) => void }) {
   if (bed.private) {
     return (
       <Window title={`Bed ${bed.bed}: private patient`} className="bed">
@@ -41,13 +35,10 @@ export function Bed({
   }
   const { operation } = bed;
   const attempt = operation?.attempts.at(-1);
-  const putting = restoring && operation?.state === "TREATED" && attempt?.verdict === "worse";
-  const reversed = operation?.outcome === "REVERSED" && operation.reversal !== null;
-  // A test that says "no change" is reversed too, but only harm gets the big dialog.
-  const harmful = operation?.attempts.find(({ verdict }) => verdict === "worse");
+  const harmed = harmDone(bed) !== null;
   const mood = operation?.outcome ? OUTCOMES[operation.outcome]! : operation ? "In theatre" : null;
   return (
-    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className={`bed ${putting ? "bed-worse" : ""}`} id={`bed-${bed.bed}`}>
+    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className="bed" id={`bed-${bed.bed}`}>
       <div className="vitals">
         <div>
           <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
@@ -56,43 +47,16 @@ export function Bed({
         <Score bed={bed} />
       </div>
       {bed.monitored ? <Ecg history={bed.ecg} /> : <p className="unmonitored">Not monitored. There is no CI on this repo.</p>}
-      {putting && (
-        <div className="dialog" role="alert">
-          <p className="dialog-title">MATRON.EXE</p>
-          <p className="dialog-text">
-            <b aria-hidden="true">×</b>
-            <span>I&apos;ve made this worse.</span>
-          </p>
-          <p>Restoring the checkpoint. Nobody touch anything.</p>
-          <div className="progress" aria-hidden="true" />
-        </div>
-      )}
       <blockquote className="note">
         <p>{bed.note}</p>
       </blockquote>
-      {harmful?.before && harmful.after && !putting && (
-        <p className="harm">
-          Tests passing: <b>{harmful.before.passed} of {harmful.before.total}</b> before, <b>{harmful.after.passed} of {harmful.after.total}</b> after
-          treatment.{" "}
-          {harmful.before.passed === harmful.after.passed
-            ? "Same score, different casualty: it fixed one test and broke another."
-            : "Something that worked had stopped working."}
+      {harmed && (
+        <p className="result">
+          <a href="#operation">See how she made it worse, and put it back</a>
         </p>
       )}
-      {(reversed || (operation?.reversal && !operation.outcome)) && operation?.reversal && (
-        <div className="evidence">
-          <h3>Proof it was put back</h3>
-          <ul>
-            {CHECKS.map(([key, label]) => (
-              <li key={key} className={operation.reversal![key] ? "yes" : "no"}>
-                {label}: <b>{operation.reversal![key] ? "yes" : "no"}</b>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {operation?.outcome === "RECOVERED" && attempt?.before && attempt.after && (
-        <p className="cured">
+        <p className="result">
           Tests passing: <b>{attempt.before.passed} of {attempt.before.total}</b> before, <b>{attempt.after.passed} of {attempt.after.total}</b> after.
         </p>
       )}

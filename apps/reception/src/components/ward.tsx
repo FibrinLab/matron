@@ -1,11 +1,12 @@
 "use client";
 
-import type { BoardSnapshot } from "@matron/shared";
+import type { BoardSnapshot, PublicBed } from "@matron/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Bed } from "./bed.tsx";
+import { Bed, patientName } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
 import { DrugCupboard } from "./drug-cupboard.tsx";
+import { Operation, harmDone } from "./operation.tsx";
 import { MATRON_A, MATRON_B, Pixels, TREE } from "./pixels.tsx";
 import { VisitingHours } from "./visiting-hours.tsx";
 import { Window } from "./window.tsx";
@@ -34,75 +35,74 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
   }, []);
 
   const light = board?.theatre.light ?? "VACANT";
+  // One set of operation notes is enough for a page: the first bed that was harmed.
+  const operated = board?.beds.filter((bed) => !bed.private && harmDone(bed) !== null).slice(0, 1) as PublicBed[] | undefined ?? [];
   const printed = board?.beds.find((bed) => bed.bed === printing);
   return (
     <div className={calm ? "ward calm" : "ward"} data-printing={printing !== null}>
-      <div className="lights" aria-hidden="true">
-        {Array.from({ length: 24 }, (_, index) => (
-          <i key={index} />
-        ))}
-      </div>
-
       <main>
         <Window title="St Sprite's General Hospital - [WARD.EXE]" className="masthead" heading={false}>
-          <div className="masthead-row">
+          <div className="sign">
             <Pixels art={TREE} className="tree" />
             <div>
               <h1>St Sprite&apos;s General Hospital</h1>
-              <p className="department">Department of Software Emergency Medicine</p>
-              <p className="strap">She runs a ward. Your side projects are the patients.</p>
+              <p>
+                <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients.
+              </p>
             </div>
-            <Pixels art={TREE} className="tree tree-late" />
           </div>
-          <div className="notices">
-            <p>{NOTICES.join("  ★  ")}</p>
+          <div className="corridor" data-light={light.replaceAll(" ", "-")}>
+            <p className="theatre-sign" role="status">
+              <span>Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}</span>
+              <b>{light}</b>
+            </p>
+            <div className="floor">
+              <div className="pacing">
+                <Pixels art={MATRON_A} className="step-a" title="Matron, pacing" />
+                <Pixels art={MATRON_B} className="step-b" />
+              </div>
+            </div>
+            <p className="round">{describeRound(board)}</p>
           </div>
+          {board?.mode === "rehearsal" && (
+            <p className="rehearsal">
+              <b>Rehearsal.</b> GitHub is a stand-in and the treatments are scripted. The tests, the harm and the restore are real.
+            </p>
+          )}
         </Window>
 
-        {board?.mode === "rehearsal" && (
-          <p className="rehearsal">
-            <b>Rehearsal.</b> GitHub is a stand-in and the treatments are scripted. The tests, the harm and the restore are real.
-          </p>
-        )}
-
-        <div className="corridor" data-light={light.replaceAll(" ", "-")}>
-          <p className="theatre-sign" role="status">
-            <span>Operating theatre</span>
-            <b>{light}</b>
-            {board?.theatre.bed && <span>Bed {board.theatre.bed}</span>}
-          </p>
-          <div className="floor">
-            <div className="pacing">
-              <Pixels art={MATRON_A} className="step-a" title="Matron, pacing" />
-              <Pixels art={MATRON_B} className="step-b" />
-            </div>
-          </div>
-          <p className="round">{describeRound(board)}</p>
-        </div>
-
         {board ? (
-          <div className="beds" id="beds">
-            {board.beds.map((bed) => (
-              <Bed key={bed.bed} bed={bed} live={board.mode === "live"} restoring={light === "RESTORING"} onPrint={print} />
+          <>
+            <p className="summary">{summarise(board)}</p>
+            <div className="beds" id="beds">
+              {board.beds.map((bed) => (
+                <Bed key={bed.bed} bed={bed} live={board.mode === "live"} onPrint={print} />
+              ))}
+            </div>
+            {operated.map((bed) => (
+              <Operation key={bed.bed} bed={bed} name={patientName(bed.repo)} />
             ))}
-          </div>
+          </>
         ) : (
-          <Window title="Ward closed">
+          <Window title="Ward closed" id="beds">
             <p>The ward is being mopped. Matron hasn&apos;t done a round yet.</p>
           </Window>
         )}
 
-        <div className="lower">
+        <div className="pair pair-talk">
           <Handover board={board} />
-          <div className="stack">
-            <VisitingHours />
-            <BleepButton />
-          </div>
+          <VisitingHours />
         </div>
-        <DrugCupboard />
+        <div className="pair pair-cupboard">
+          <DrugCupboard />
+          <BleepButton />
+        </div>
       </main>
 
       <footer>
+        <div className="notices">
+          <p>{NOTICES.join("  ★  ")}</p>
+        </div>
         <p className="counter">
           You are visitor number <span className="led">{String(visitor).padStart(6, "0")}</span>
         </p>
@@ -114,11 +114,12 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
 
       <nav className="taskbar" aria-label="Ward">
         <a href="#beds">Beds</a>
+        {operated.length > 0 && <a href="#operation">Operation</a>}
         <a href="#handover">Handover</a>
         <a href="#visiting">Visit</a>
         <a href="#cupboard">Drugs</a>
         <button type="button" id="calm" aria-pressed={calm} onClick={() => setCalm(!calm)}>
-          {calm ? "Festive again" : "Calm down"}
+          {calm ? "Move about" : "Keep still"}
         </button>
       </nav>
 
@@ -183,12 +184,29 @@ function Handover({ board }: { board: BoardSnapshot | null }) {
   );
 }
 
+/** The night in a sentence or two, for somebody who reads nothing else. */
+function summarise({ beds, round }: BoardSnapshot): string {
+  const open = beds.filter((bed) => !bed.private);
+  const inTheatre = open.find(({ operation }) => operation && !operation.outcome);
+  if (inTheatre) return `Bed ${inTheatre.bed} is in theatre.`;
+  if (round?.status === "running") return "Matron is doing her round.";
+  const recovered = open.filter(({ operation }) => operation?.outcome === "RECOVERED").length;
+  const harmed = open.filter((bed) => harmDone(bed) && bed.operation?.outcome === "REVERSED").length;
+  const parts = [
+    `${beds.length} ${beds.length === 1 ? "patient" : "patients"} seen.`,
+    recovered > 0 && `${recovered} treated, and waiting for you to review.`,
+    harmed > 0 && `${harmed} made worse, and put back exactly as it was.`,
+    recovered + harmed === 0 && "Nobody needed an operation.",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
 function describeRound(board: BoardSnapshot | null): string {
   if (!board?.round) return "Matron is having her tea.";
   if (board.round.status === "running") return `Round ${board.round.id} in progress. Shh.`;
   if (board.round.status === "stopped") return `Round ${board.round.id} was stopped by a safety check.`;
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", timeZone: "Europe/London" });
-  return `Last round finished. Board updated ${time.format(board.updatedAt)}.`;
+  return `Round finished. Updated ${time.format(board.updatedAt)}.`;
 }
 
 /** Polls, because an open connection would keep the Sprite awake and billing. */
