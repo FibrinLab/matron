@@ -142,7 +142,10 @@ mkdir /srv/theatre/data`;
   // The first rule restarts the Sprite, so it goes on before the checkpoint and not after.
   setPolicy(THEATRE, "npm-only", NPM_ONLY);
   register(THEATRE, "theatre", 8080, env, [node, "/srv/theatre/theatre.mjs"]);
-  inside(THEATRE, "for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health && exit 0; sleep 1; done; exit 1");
+  // Registering the same command doesn't restart it, and the program may be new.
+  fly("services", "restart", THEATRE, "theatre", "-o", org);
+  // No `exit` here: it runs the login shell's logout file, which fails under `set -e`.
+  inside(THEATRE, "for i in $(seq 30); do curl -sf http://127.0.0.1:8080/health >/dev/null && break; sleep 1; done; curl -sf http://127.0.0.1:8080/health");
   // Matron takes it through her own grant, which is the only way to choose the ID.
   inside(MATRON, `sprite-env sprite checkpoint ${THEATRE} ${clean}`);
   console.log(`  checkpoint ${clean}`);
