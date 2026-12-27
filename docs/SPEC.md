@@ -610,8 +610,12 @@ A button that makes a real GitHub call from Reception through the gateway. The g
 
 ### The tack
 
-- Windows 95 windows, Comic Sans headings, fairy lights, rotating Christmas trees
-- Pixel-art Matron pacing between beds
+- A pixel-art cutaway of the hospital that acts out the board. Matron walks to the bed being treated, a patient in theatre isn't also in bed, and the theatre lights match the theatre light. It never shows anything the board doesn't say
+- Matron's speech box: the news first, then her opinions, one press at a time
+- Windows 95 windows that roll up, and that refuse to close
+- Rubber stamps for how an operation ended
+- Comic Sans headings, a neon sign with one bad letter, and only a little Christmas
+- Everything stops moving for "Keep still", or if the visitor's device asks for reduced motion
 - A scrolling announcement banner and visitor counter
 - A huge red BLEEP button that gets you told off
 - Printable discharge summary

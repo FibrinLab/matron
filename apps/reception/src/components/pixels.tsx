@@ -56,6 +56,8 @@ const MATRON_TOP = [
 export const MATRON_A = [...MATRON_TOP, "     ss  ss     ", "     kk  kk     ", "    kkk  kkk    "];
 export const MATRON_B = [...MATRON_TOP, "     ss ss      ", "     kkkkk      ", "    kkkkkkk     "];
 
+export const MATRON_FACE = MATRON_TOP.slice(0, 13);
+
 export const TREE = [
   "     y     ",
   "    yyy    ",

@@ -4,11 +4,16 @@ import type { BoardSnapshot, PublicBed } from "@matron/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { notices } from "../lib/notices.ts";
-import { Bed, patientName } from "./bed.tsx";
+import { harmDone } from "../lib/sayings.ts";
+import { patientName } from "../lib/scene-model.ts";
+import { useStill } from "./use-still.tsx";
+import { Bed } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
 import { DrugCupboard } from "./drug-cupboard.tsx";
-import { Operation, harmDone } from "./operation.tsx";
-import { MATRON_A, MATRON_B, Pixels, TREE } from "./pixels.tsx";
+import { Hospital } from "./hospital.tsx";
+import { Operation } from "./operation.tsx";
+import { Pixels, TREE } from "./pixels.tsx";
+import { Speech } from "./speech.tsx";
 import { VisitingHours } from "./visiting-hours.tsx";
 import { Window } from "./window.tsx";
 
@@ -18,6 +23,7 @@ const QUIET_POLL_MS = 60_000;
 export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visitor: number }) {
   const board = useBoard(initial);
   const [calm, setCalm] = useState(false);
+  const still = useStill(calm);
   const [printing, setPrinting] = useState<number | null>(null);
   const print = useCallback((bed: number) => {
     // The page has to show the summary before the browser takes its picture.
@@ -32,40 +38,35 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
   const printed = board?.beds.find((bed) => bed.bed === printing);
   return (
     <div className={calm ? "ward calm" : "ward"} data-printing={printing !== null}>
+      <header className="hospital">
+        <div className="sign">
+          <Pixels art={TREE} className="tree" />
+          <div>
+            <h1>
+              St Spr<i>i</i>te&apos;s General Hospital
+            </h1>
+            <p>
+              <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients.
+            </p>
+          </div>
+        </div>
+        <Hospital board={board} still={still} />
+        <Speech board={board} still={still} />
+        <div className="noticeboard" data-light={light.replaceAll(" ", "-")}>
+          <p className="theatre-sign" role="status">
+            Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}: <b>{light}</b>
+          </p>
+          <p className="round">{describeRound(board)}</p>
+        </div>
+        {board?.mode === "rehearsal" && (
+          <p className="rehearsal">
+            <b>Rehearsal.</b> GitHub is a stand-in and the treatments are scripted. The tests, the harm and the restore are real.
+          </p>
+        )}
+      </header>
       <main>
-        <Window title="St Sprite's General Hospital - [WARD.EXE]" className="masthead" heading={false}>
-          <div className="sign">
-            <Pixels art={TREE} className="tree" />
-            <div>
-              <h1>St Sprite&apos;s General Hospital</h1>
-              <p>
-                <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients.
-              </p>
-            </div>
-          </div>
-          <div className="corridor" data-light={light.replaceAll(" ", "-")}>
-            <p className="theatre-sign" role="status">
-              <span>Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}</span>
-              <b>{light}</b>
-            </p>
-            <div className="floor">
-              <div className="pacing">
-                <Pixels art={MATRON_A} className="step-a" title="Matron, pacing" />
-                <Pixels art={MATRON_B} className="step-b" />
-              </div>
-            </div>
-            <p className="round">{describeRound(board)}</p>
-          </div>
-          {board?.mode === "rehearsal" && (
-            <p className="rehearsal">
-              <b>Rehearsal.</b> GitHub is a stand-in and the treatments are scripted. The tests, the harm and the restore are real.
-            </p>
-          )}
-        </Window>
-
         {board ? (
           <>
-            <p className="summary">{summarise(board)}</p>
             <div className="beds" id="beds">
               {board.beds.map((bed) => (
                 <Bed key={bed.bed} bed={bed} live={board.mode === "live"} onPrint={print} />
@@ -183,23 +184,6 @@ function harmReport(board: BoardSnapshot | null): string {
   const back = harmed.every(({ operation }) => operation?.outcome === "REVERSED" || operation?.outcome === "RECOVERED");
   const beds = `${harmed.length === 1 ? "Bed" : "Beds"} ${harmed.map(({ bed }) => bed).join(" and ")}`;
   return `no patients were harmed, except ${beds}, ${back ? `who ${harmed.length === 1 ? "was" : "were"} put back.` : "which we are dealing with."}`;
-}
-
-/** The night in a sentence or two, for somebody who reads nothing else. */
-function summarise({ beds, round }: BoardSnapshot): string {
-  const open = beds.filter((bed) => !bed.private);
-  const inTheatre = open.find(({ operation }) => operation && !operation.outcome);
-  if (inTheatre) return `Bed ${inTheatre.bed} is in theatre. Try to look concerned.`;
-  if (round?.status === "running") return "Matron is doing her round. Look busy.";
-  const recovered = open.filter(({ operation }) => operation?.outcome === "RECOVERED").length;
-  const harmed = open.filter((bed) => harmDone(bed) && bed.operation?.outcome === "REVERSED").length;
-  const parts = [
-    `${beds.length} ${beds.length === 1 ? "patient" : "patients"} seen.`,
-    recovered > 0 && `${recovered} treated, and waiting for you to review.`,
-    harmed > 0 && `${harmed} made worse, and put back exactly as it was.`,
-    recovered + harmed === 0 && "Nobody needed an operation. She's taking it personally.",
-  ];
-  return parts.filter(Boolean).join(" ");
 }
 
 function describeRound(board: BoardSnapshot | null): string {

@@ -1,6 +1,7 @@
 import type { BoardBed, PublicBed } from "@matron/shared";
+import { harmDone } from "../lib/sayings.ts";
+import { patientName } from "../lib/scene-model.ts";
 import { Ecg } from "./ecg.tsx";
-import { harmDone } from "./operation.tsx";
 import { Window } from "./window.tsx";
 
 const FINDINGS: Record<string, string> = {
@@ -20,14 +21,12 @@ const OUTCOMES: Record<string, string> = {
   ABANDONED: "Operation abandoned",
 };
 
-export const patientName = (repo: string) => repo.split("/")[1]!.replace(/^patient-/, "");
-
 export function Bed({
   bed, live, onPrint,
 }: { bed: BoardBed; live: boolean; onPrint: (bed: number) => void }) {
   if (bed.private) {
     return (
-      <Window title={`Bed ${bed.bed}: private patient`} className="bed">
+      <Window title={`Bed ${bed.bed}: private patient`} className="bed" id={`bed-${bed.bed}`}>
         <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
         <p>The curtains are drawn. That&apos;s all you&apos;re getting.</p>
       </Window>
@@ -38,11 +37,11 @@ export function Bed({
   const harmed = harmDone(bed) !== null;
   const mood = operation?.outcome ? OUTCOMES[operation.outcome]! : operation ? "In theatre" : null;
   return (
-    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className="bed" id={`bed-${bed.bed}`}>
+    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className="bed" id={`bed-${bed.bed}`} tone={slug(bed.status)}>
       <div className="vitals">
         <div>
           <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
-          {mood && <p className="outcome">{mood}</p>}
+          {mood && <p className={operation?.outcome ? `stamp stamp-${operation.outcome}` : "outcome"}>{mood}</p>}
         </div>
         <Score bed={bed} />
       </div>

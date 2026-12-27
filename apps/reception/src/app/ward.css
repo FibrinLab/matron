@@ -10,8 +10,8 @@
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 16px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* A trim of Christmas jumper, and no more than that */
-.ward::before { content: ""; display: block; height: 50px; background: url("/knit.svg") 0 0 / auto 290px; border-bottom: 4px solid #0b2e19; }
-body { margin: 0; color: var(--ink); font: 17px/1.5 Verdana, Tahoma, "DejaVu Sans", sans-serif; background: #2f6f68; overflow-x: clip; }
+.ward::before { content: ""; display: block; height: 26px; background: url("/knit.svg") 0 0 / auto 200px; }
+body { margin: 0; color: var(--ink); font: 17px/1.5 Verdana, Tahoma, "DejaVu Sans", sans-serif; background: #2c7a70 repeating-conic-gradient(#28736a 0 25%, #30807a 0 50%) 0 0 / 56px 56px; overflow-x: clip; }
 h1, h2, h3 { font-family: var(--heading); margin: 0; line-height: 1.15; }
 p, ul, dl, blockquote, figure { margin: 0; }
 main { max-width: 1240px; margin: auto; padding: 20px 16px 32px; display: grid; gap: 20px; }
@@ -22,37 +22,58 @@ main { max-width: 1240px; margin: auto; padding: 20px 16px 32px; display: grid; 
 .title-bar { display: flex; align-items: center; gap: 8px; background: linear-gradient(90deg, var(--navy), #1084d0); color: #fff; padding: 4px 4px 4px 8px; }
 .title-bar :is(h2, p) { flex: 1; font: 700 17px/1.15 var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-buttons { display: flex; gap: 2px; }
-.title-buttons i { width: 20px; height: 18px; background: var(--grey); color: #000; box-shadow: var(--bevel); font: bold 13px/16px Verdana, sans-serif; text-align: center; }
+.title-buttons button { position: relative; width: 28px; min-height: 26px; padding: 0; font: bold 15px/1 Verdana, sans-serif; }
+/* Bigger under a thumb than it looks */
+.title-buttons button::after { content: ""; position: absolute; inset: -9px -1px; }
+[data-tone="stable"] > .title-bar { background: linear-gradient(90deg, #0b5a2b, #22a559); }
+[data-tone="unwell"] > .title-bar { background: linear-gradient(90deg, #6b5200, #a88400); }
+[data-tone="deteriorating"] > .title-bar { background: linear-gradient(90deg, #8f3200, #c75a10); }
+[data-tone="critical"] > .title-bar { background: linear-gradient(90deg, #6d0010, #cf1030); }
+.rolled { align-self: start; }
+.window-body[hidden] { display: none !important; }
+.denied { width: min(380px, calc(100vw - 32px)); border: 0; padding: 4px; background: var(--grey); color: var(--ink); box-shadow: var(--bevel), 8px 8px 0 rgb(0 0 0 / .5); }
+.denied::backdrop { background: repeating-conic-gradient(rgb(0 0 0 / .55) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+.denied form { display: grid; gap: 16px; padding: 18px 14px 14px; justify-items: center; }
+.denied p { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.denied p b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #d3122e; color: #fff; font: 700 30px/1 Verdana, sans-serif; }
 .window-body { padding: 14px; display: grid; gap: 12px; align-content: start; }
 button, .button { font: bold 16px/1.2 Verdana, Tahoma, sans-serif; color: var(--ink); background: var(--grey); border: 0; box-shadow: var(--bevel); padding: 12px 16px; min-height: 44px; cursor: pointer; touch-action: manipulation; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--sunken); }
 :focus-visible { outline: 3px solid #ffe600; outline-offset: 2px; box-shadow: 0 0 0 6px #000; }
 
-/* Masthead: who, what, and what's happening now */
-.masthead .window-body { padding: 0; gap: 0; background: #fff; box-shadow: var(--sunken); margin-top: 4px; }
-.sign { display: flex; align-items: center; gap: 20px; padding: 16px 20px; }
-.sign h1 { font-size: clamp(27px, 4vw, 44px); color: var(--navy); }
+/* The hospital, at night. The sky is behind the sign and the picture carries on from it */
+.hospital { background: linear-gradient(#0d0b26, #1d1a45 60%, #3a2c5c); color: #fff; padding-top: 14px; }
+.sign, .noticeboard, .rehearsal { max-width: 1240px; margin-inline: auto; padding-inline: 16px; }
+.sign { display: flex; align-items: center; gap: 18px; padding-bottom: 8px; }
+.sign h1 { font-size: clamp(27px, 4.6vw, 54px); color: #fff; text-shadow: 0 0 2px #ff9db0, 0 0 14px #ff3b63, 0 0 34px #ff3b63; }
+/* One letter has been about to go since 1998 */
+.sign h1 i { font-style: normal; animation: failing 7s steps(1) infinite; }
+@keyframes failing { 0%, 62%, 70%, 100% { opacity: 1; } 60%, 68% { opacity: .35; } }
 .sign p { margin-top: 6px; }
-.tree { width: 50px; flex: none; }
-.rehearsal { background: #ffe600; padding: 8px 20px; border-top: 2px solid #111; }
-.summary { font: 700 clamp(22px, 2.5vw, 30px)/1.25 var(--heading); color: #fff; padding: 4px 2px; }
-
-/* The corridor */
-.corridor { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 20px; background: linear-gradient(#d8efe4 0 58%, #6fa88b 58% 63%, #e9e4d2 63%); border-top: 2px solid #111; padding: 10px 20px 0; }
-.theatre-sign { align-self: center; margin-bottom: 10px; background: #1a1a1a; color: #fff; padding: 6px 14px; min-width: 190px; display: grid; justify-items: center; border: 4px solid #777; }
-.theatre-sign b { font: 700 24px/1.2 var(--heading); color: #7dff9a; }
-[data-light="IN-USE"] .theatre-sign b { color: #ff6b6b; }
-[data-light="RESTORING"] .theatre-sign { background: #5a3a00; }
+.tree { width: 44px; flex: none; }
+.cutaway { position: relative; max-width: 1240px; margin-inline: auto; display: grid; }
+.cutaway canvas { grid-area: 1 / 1; display: block; width: 100%; height: auto; image-rendering: pixelated; }
+/* Holds its place until it has been measured */
+.cutaway canvas:not([width]) { aspect-ratio: 413 / 106; }
+.doors { grid-area: 1 / 1; width: 100%; height: 100%; }
+.doors rect { fill: transparent; cursor: pointer; }
+.doors a:hover rect { fill: rgb(255 255 255 / .16); }
+.noticeboard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding-block: 10px; }
+.theatre-sign { background: #0b0a1c; border: 3px solid #6a6496; padding: 4px 14px; }
+.theatre-sign b { font: 700 21px/1.2 var(--heading); color: #7dff9a; }
+[data-light="IN-USE"] .theatre-sign b { color: #ff8088; }
 [data-light="RESTORING"] .theatre-sign b { color: #ffd23e; }
 [data-light="OUT-OF-SERVICE"] .theatre-sign b { color: #ff9d3b; }
-.floor { container-type: inline-size; height: 104px; }
-.pacing { --stride: calc(100cqw - 64px); width: 64px; height: 104px; position: relative; animation: pace 18s linear infinite; }
-.pacing .pixels { position: absolute; bottom: 0; width: 64px; }
-.step-a { animation: step .9s steps(1) infinite; }
-.step-b { animation: step .9s steps(1) infinite -.45s; }
-@keyframes step { 0%, 100% { visibility: visible; } 50% { visibility: hidden; } }
-@keyframes pace { 0%, 100% { transform: none; } 48% { transform: translateX(var(--stride)); } 50% { transform: translateX(var(--stride)) scaleX(-1); } 98% { transform: scaleX(-1); } }
-.round { align-self: center; margin-bottom: 10px; max-width: 230px; font-weight: bold; background: #fff; padding: 8px 12px; border: 2px solid #111; }
+.round { font-weight: bold; }
+
+/* What Matron has to say, at the front of the stage */
+.speech { max-width: 1208px; margin: 14px auto 4px; background: #15122b; border: 4px solid #fff; box-shadow: 0 0 0 4px #15122b; border-radius: 10px; padding: 12px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.portrait { width: 84px; background: #5bb89c; box-shadow: 0 0 0 3px #fff; padding-top: 6px; }
+.speaker { color: #ffd23e; font-weight: bold; }
+.summary { position: relative; font: 700 clamp(20px, 2.2vw, 27px)/1.3 var(--heading); min-height: 2.6em; }
+.unsaid { visibility: hidden; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rehearsal { color: #ffe89a; padding-block: 4px 16px; }
 
 /* Beds */
 .beds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px; }
@@ -70,6 +91,10 @@ button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--s
 .status-critical { background: #a80018; color: #fff; }
 .status-obs-overdue, .status-waiting { background: #e4e4ff; border-style: dashed; }
 .outcome { font-weight: bold; margin-top: 8px; }
+/* A rubber stamp, slightly crooked, by somebody in a hurry */
+.stamp { width: fit-content; margin-top: 10px; padding: 3px 10px; border: 3px solid; outline: 1px solid; outline-offset: 2px; border-radius: 4px; color: #a80018; font: 700 18px/1.2 "Courier New", monospace; text-transform: uppercase; transform: rotate(-4deg); }
+.stamp-RECOVERED, .stamp-NOT_REPRODUCED, .proved .stamp { color: #0b5a2b; }
+.proved .stamp { position: absolute; top: 8px; right: 12px; margin: 0; transform: rotate(6deg); }
 .score { text-align: center; flex: none; max-width: 130px; }
 .led { display: inline-block; font: 700 38px/1 "Courier New", monospace; background: #200; color: #ff5a4d; padding: 6px 10px; box-shadow: var(--sunken); letter-spacing: 2px; }
 .score small { display: block; font-size: 14px; margin-top: 4px; }
@@ -92,7 +117,7 @@ button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--s
 .operation .worse { background: #a80018; color: #fff; }
 .confession { font: 700 27px/1.15 var(--heading); }
 .confession b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #a80018; font: 700 27px/1 Verdana, sans-serif; vertical-align: -5px; margin-right: 4px; }
-.operation .proved { background: #e4ffea; }
+.operation .proved { background: #e4ffea; position: relative; }
 .operation ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .operation ul li { padding-left: 26px; position: relative; }
 .operation ul li::before { content: "✓"; position: absolute; left: 2px; font-weight: bold; color: #0b6b2c; }
@@ -113,7 +138,7 @@ details ul { padding-left: 22px; }
 .pair-talk { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 560px; }
 .pair-talk > * { min-height: 0; }
 .pair-cupboard { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
-.handover .window-body { background: #fff; box-shadow: var(--sunken); margin-top: 4px; overflow-y: auto; min-height: 0; }
+.handover .window-body { background: #fff linear-gradient(90deg, transparent 0 8px, #f3a6b3 8px 10px, transparent 10px); padding-left: 24px; box-shadow: var(--sunken); margin-top: 4px; overflow-y: auto; min-height: 0; }
 .handover h3 { font-size: 23px; }
 .handover article + article { border-top: 2px dashed #808080; padding-top: 14px; }
 .handover dl { display: grid; gap: 8px; margin-top: 8px; }
@@ -182,24 +207,27 @@ footer .led { font-size: 24px; vertical-align: middle; }
 /* Phones: the patients have to be on the first screen */
 @media (max-width: 620px) {
   body { font-size: 16px; }
-  .ward::before { height: 24px; background-size: auto 200px; border-bottom-width: 3px; }
+  .ward::before { height: 14px; background-size: auto 116px; }
   main { padding: 10px 10px 24px; gap: 14px; }
   .window { box-shadow: var(--bevel), 3px 3px 0 rgb(0 0 0 / .45); }
   .window-body { padding: 12px; }
   .bed-actions :is(button, .button) { flex: 1 1 100%; }
 
-  .sign { padding: 10px 12px; gap: 12px; }
-  .sign h1 { font-size: clamp(20px, 6vw, 30px); }
-  .sign p { font-size: 15px; line-height: 1.4; margin-top: 4px; }
-  .tree { width: 34px; }
-  .corridor { grid-template-columns: auto minmax(0, 1fr); padding: 6px 0 0 12px; gap: 0 12px; }
-  .theatre-sign { min-width: 140px; margin-bottom: 6px; padding: 3px 10px; font-size: 15px; }
-  .theatre-sign b { font-size: 20px; }
-  .floor, .pacing { height: 73px; }
-  .pacing, .pacing .pixels { width: 45px; }
-  .pacing { --stride: calc(100cqw - 45px); }
-  .round { grid-column: 1 / -1; justify-self: stretch; max-width: none; margin: 0 0 0 -12px; padding: 6px 12px; border-width: 2px 0 0; font-size: 15px; }
-  .rehearsal { padding: 6px 12px; font-size: 15px; line-height: 1.4; }
+  .hospital { padding-top: 10px; }
+  .sign { padding: 0 12px 6px; gap: 12px; }
+  .sign h1 { font-size: clamp(20px, 6.2vw, 32px); }
+  .sign p { font-size: 15px; line-height: 1.35; margin-top: 4px; }
+  .tree { width: 30px; }
+  .cutaway canvas:not([width]) { aspect-ratio: 195 / 169; }
+  .noticeboard { padding: 8px 12px; font-size: 15px; }
+  .theatre-sign { padding: 1px 8px; }
+  .theatre-sign b { font-size: 18px; }
+  .speech { margin: 10px 8px 4px; padding: 8px 10px; gap: 4px 12px; }
+  .portrait { width: 54px; align-self: start; margin-top: 4px; }
+  .speaker { font-size: 14px; }
+  .summary { font-size: 18px; min-height: 3.9em; }
+  .speech button { grid-column: 1 / -1; justify-self: end; min-height: 44px; padding-block: 0; }
+  .rehearsal { padding: 2px 12px 12px; font-size: 15px; line-height: 1.4; }
 
   .ecg svg, .ecg-sweep { height: 68px; }
   /* Before and after sit side by side, and the verdict gets the full width */
@@ -223,12 +251,12 @@ footer .led { font-size: 24px; vertical-align: middle; }
 /* Calm: by request, or because the device already asked */
 .calm *, .calm *::before { animation: none !important; }
 .calm .notices p { white-space: normal; width: auto; padding: 0 12px; }
-.calm .ecg-sweep, .calm .step-b { display: none; }
+.calm .ecg-sweep { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before { animation: none !important; }
   .notices p { white-space: normal; width: auto; padding: 0 12px; }
-  .ecg-sweep, .step-b { display: none; }
+  .ecg-sweep { display: none; }
 }
 
 @media print {

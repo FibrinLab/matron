@@ -1,4 +1,5 @@
 import type { PublicBed } from "@matron/shared";
+import { harmDone } from "../lib/sayings.ts";
 import { Window } from "./window.tsx";
 
 const CHECKS = [
@@ -7,8 +8,6 @@ const CHECKS = [
   ["sourceMatches", "Source identical to before"],
   ["testsMatch", "Tests match the baseline again"],
 ] as const;
-
-export const harmDone = (bed: PublicBed) => bed.operation?.attempts.find(({ verdict }) => verdict === "worse") ?? null;
 
 /** The whole point of the ward: she made it worse, she noticed, and she put it back. */
 export function Operation({ bed, name }: { bed: PublicBed; name: string }) {
@@ -46,6 +45,7 @@ export function Operation({ bed, name }: { bed: PublicBed; name: string }) {
         </li>
         <li className={proved ? "proved" : ""}>
           <h3>4. Put back</h3>
+          {proved && <p className="stamp">Put back</p>}
           <div role="status">
             {reversal ? (
               <ul>
