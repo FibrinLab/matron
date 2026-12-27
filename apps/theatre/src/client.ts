@@ -21,8 +21,9 @@ export class TheatreClient {
     return (await this.#call<{ sourceHash: string }>("POST", "/admissions", request)).sourceHash;
   }
 
-  /** Runs a job to the end. Gives up at `deadline`, a time in epoch milliseconds. */
-  async run(request: JobRequest, deadline: number): Promise<SuiteRun[]> {
+  /** Runs a job to the end, or gives up after `timeoutMs`. */
+  async run(request: JobRequest, timeoutMs: number): Promise<SuiteRun[]> {
+    const deadline = Date.now() + timeoutMs;
     let job = await this.#call<Job>("POST", "/jobs", request);
     while (job.status === "running") {
       if (Date.now() >= deadline) throw new TheatreError(`The ${request.kind} job ran out of time`);

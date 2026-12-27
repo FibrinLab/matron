@@ -1,6 +1,6 @@
 // What Claude is told, and what may come back (spec section 8).
 import { dirname, join } from "node:path/posix";
-import { type Edit, type NewFile, type RepoFile, SYMLINK_MODE, type TestResult, type Verdict, fileOf, protectedPath } from "@matron/shared";
+import { type Edit, type NewFile, type RepoFile, SYMLINK_MODE, type TestResult, type Verdict, fileOf } from "@matron/shared";
 
 /** An earlier try in the same admission. */
 export interface PreviousAttempt {
@@ -120,7 +120,7 @@ export function importedBy(tests: string[], read: (path: string) => string | nul
       if (found.length >= MAX_SOURCE_FILES || bytes + size > MAX_SOURCE_BYTES) continue;
       bytes += size;
       // Never show a test that passes just because another test imports it.
-      if (protectedPath(path) !== "is a test file" || !/\.(test|spec)\./.test(path)) found.push(path);
+      if (!/\.(test|spec)\./.test(path)) found.push(path);
       queue.push(path);
     }
   }

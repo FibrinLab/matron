@@ -26,7 +26,7 @@ function sourceOf(patient: string): RepoFile[] {
 const file = (path: string, content: string): RepoFile => ({ path, mode: "100644", encoding: "utf-8", content });
 const commit = "a".repeat(40);
 const admission = (files: RepoFile[]) => ({ id: "1", repo: "demo/patient", commit, files });
-const soon = () => Date.now() + 60_000;
+const jobMs = 60_000;
 const testTimeoutMs = 30_000;
 
 let dir: string;
@@ -46,7 +46,7 @@ after(async () => {
 
 test("admit, baseline, damage, restore and verify", async () => {
   const sourceHash = await theatre.admit(admission(sourceOf("patient-sprout")));
-  const [first, second] = await theatre.run({ kind: "baseline", testTimeoutMs }, soon());
+  const [first, second] = await theatre.run({ kind: "baseline", testTimeoutMs }, jobMs);
   const baseline = readBaseline(first!, second!);
   assert.deepEqual(baseline.targets, ["test/kitchen.test.ts > kitchen > makes sure nobody goes short"]);
   assert.deepEqual(baseline.flaky, []);
@@ -58,19 +58,19 @@ test("admit, baseline, damage, restore and verify", async () => {
 
   const source = sourceOf("patient-sprout").find(({ path }) => path === "src/sprouts.ts")!.content;
   const files = [{ path: "src/sprouts.ts", content: source.replace("Math.floor", "Math.ceil"), mode: "100644" as const }];
-  const [damaged] = await theatre.run({ kind: "treat", files, testTimeoutMs }, soon());
+  const [damaged] = await theatre.run({ kind: "treat", files, testTimeoutMs }, jobMs);
   assert.ok(!matchesBaseline(baseline, damaged!));
   const during = await theatre.health();
   assert.equal(during.contaminated, true);
   assert.notEqual(during.sourceHash, sourceHash);
-  await assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, soon()), /contaminated/);
+  await assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, jobMs), /contaminated/);
 
   await host.restore("baseline");
   const restored = await theatre.waitForRestart(before.processId, 10_000);
   assert.notEqual(restored.processId, before.processId);
   assert.equal(restored.contaminated, false);
   assert.equal(restored.sourceHash, sourceHash);
-  const [verified] = await theatre.run({ kind: "verify", testTimeoutMs }, soon());
+  const [verified] = await theatre.run({ kind: "verify", testTimeoutMs }, jobMs);
   assert.ok(matchesBaseline(baseline, verified!));
 });
 
@@ -79,7 +79,7 @@ describe("test results", () => {
   const lock = file("package-lock.json", JSON.stringify({ lockfileVersion: 3, packages: { "": {} } }));
   const runOnce = async (files: RepoFile[], timeout = testTimeoutMs) => {
     await theatre.admit(admission([pkg, lock, ...files]));
-    return (await theatre.run({ kind: "verify", testTimeoutMs: timeout }, soon()))[0]!;
+    return (await theatre.run({ kind: "verify", testTimeoutMs: timeout }, jobMs))[0]!;
   };
 
   test("cover nesting, skips, to-dos, repeated names and files that can't load", async () => {
@@ -142,13 +142,13 @@ describe("refusals", () => {
 
   test("two jobs at once", async () => {
     await theatre.admit(admission(sourceOf("patient-tinsel")));
-    const job = theatre.run({ kind: "baseline", testTimeoutMs }, soon());
+    const job = theatre.run({ kind: "baseline", testTimeoutMs }, jobMs);
     await new Promise((resolve) => setTimeout(resolve, 100));
-    await assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, soon()), /in use/);
+    await assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, jobMs), /in use/);
     await job;
   });
 
-  test("a job with nobody admitted", () => assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, soon()), /Nobody/));
+  test("a job with nobody admitted", () => assert.rejects(theatre.run({ kind: "verify", testTimeoutMs }, jobMs), /Nobody/));
 
   test("paths and links that leave the repo", async () => {
     await assert.rejects(theatre.admit(admission([file("../escape.ts", "x")])), /leaves the repo/);
@@ -158,18 +158,18 @@ describe("refusals", () => {
   test("a patch that writes through a symlink", async () => {
     await theatre.admit(admission([file("src/a.ts", "x"), { ...file("link", "src"), mode: "120000" }]));
     const files = [{ path: "link/a.ts", content: "y", mode: "100644" as const }];
-    await assert.rejects(theatre.run({ kind: "treat", files, testTimeoutMs }, soon()), /symlink/);
+    await assert.rejects(theatre.run({ kind: "treat", files, testTimeoutMs }, jobMs), /symlink/);
   });
 
   test("a missing lockfile", async () => {
     await theatre.admit(admission(minimal));
-    await assert.rejects(theatre.run({ kind: "baseline", testTimeoutMs }, soon()), /package-lock/);
+    await assert.rejects(theatre.run({ kind: "baseline", testTimeoutMs }, jobMs), /package-lock/);
   });
 });
 
 test("a theatre that dies is an error, not a hang", async () => {
   await theatre.admit(admission(sourceOf("patient-tinsel")));
-  const job = theatre.run({ kind: "baseline", testTimeoutMs }, soon());
+  const job = theatre.run({ kind: "baseline", testTimeoutMs }, jobMs);
   setTimeout(() => void host.kill(), 100);
   await assert.rejects(job, TheatreError);
 });

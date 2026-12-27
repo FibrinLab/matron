@@ -7,6 +7,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@matron/shared": "0.1.0",
+    "@matron/theatre": "0.1.0",
     "zod": "^4.6.7"
   }
 }
