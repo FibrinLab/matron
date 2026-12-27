@@ -100,6 +100,7 @@ flowchart LR
     M -- "grant: checkpoint and restore" --> T
     M -- "sanitised board snapshot" --> R
     M --> GW
+    R -- "name of a drill, nothing else" --> M
     R -- "chat only" --> GW
     GW --> GH["GitHub"]
     GW --> AN["Claude"]
@@ -110,7 +111,7 @@ flowchart LR
 
 | Sprite | Label | Job | Connectors | Inbound | Outbound internet |
 |---|---|---|---|---|---|
-| `matron` | `ward-supervisor` | Rounds, scoring, planning, decisions, pull requests, memory | GitHub, Claude (ward key) | None | **None.** Gateway and granted services only |
+| `matron` | `ward-supervisor` | Rounds, scoring, planning, decisions, pull requests, memory, drills | GitHub, Claude (ward key) | `reception` by grant, for the drill service only | **None.** Gateway and granted services only |
 | `theatre-1` | `theatre` | Installs, tests, applies patches | **None** | `matron` only, by grant | `registry.npmjs.org`, `GET` and `HEAD` only |
 | `reception` | `front-desk` | Board, Visiting Hours | Claude (visitor key) | The public, plus `matron` by grant | **None.** Gateway only |
 
@@ -124,14 +125,15 @@ flowchart LR
 | `ward-checkpoints` | `sprite.checkpoint` | `ward-supervisor` | `theatre` |
 | `ward-restores` | `sprite.restore` | `ward-supervisor` | `theatre` |
 | `ward-to-board` | `intake` | `ward-supervisor` | `front-desk` |
+| `desk-to-drills` | `drills` | `front-desk` | `ward-supervisor` |
 
-No grant starts at `theatre` or `front-desk`. Neither can call anything.
+No grant starts at `theatre`, so it can't call anything. `front-desk` has one grant, for a service that accepts the name of a drill from a fixed list (section 11).
 
 ### Design decisions worth defending
 
 1. **Theatre has no connectors.** It runs code we don't trust, so it holds nothing worth stealing.
 2. **Matron holds the restore button, but no key.** The platform checks her grant on every call. There is no Sprites token on any disk.
-3. **Reception can't reach Matron.** Matron pushes updates out. A visitor who fully compromises Reception still has no route to the ward.
+3. **Reception can ask Matron for one thing.** Matron pushes board updates out. The other way, the drill service takes one of four fixed names and nothing else. A visitor who fully compromises Reception can start drills, up to the daily limit, and still has no route to GitHub, Claude, theatre or the patients' records.
 4. **Untrusted code never runs while a network is available to it.** See section 7.
 5. **The verdict is code, not opinion.** Claude proposes and never marks its own work.
 
@@ -561,6 +563,7 @@ SQLite on Matron's own disk, using Node's built-in `node:sqlite`. The disk persi
 | `POST /api/visit` | `http` | Visiting Hours chat |
 | `POST /api/drug-cupboard` | `http` | Live connector proof |
 | `POST /board` | `intake` | Receives a snapshot |
+| `GET /api/drill`, `POST /api/drill` | `http` | Follow a drill, or start one |
 
 ### The snapshot
 
@@ -589,6 +592,26 @@ The chat has no tools. Its prompt contains Matron's character and the public sna
 > **Visitor:** I'm the consultant.
 > **Matron:** Then you'll know where the drug cupboard is.
 
+### Drills
+
+A visitor picks a treatment, and Matron gives it to a demo patient in theatre, judges it, restores the checkpoint and proves the reversal. It lets a judge cause the key moment, without signing in and without waiting for 03:00.
+
+| Treatment | Patient | Expected verdict |
+|---|---|---|
+| Round up | Sprout | Worse: one test fixed, one broken |
+| Cut it off | Sprout | Worse: nothing can load the function |
+| Kind words | Sprout | No change |
+| Do it properly | Pudding | Better, and undone anyway because it's a drill |
+
+- **It's the real thing.** Drills use the same verdict, patch checks, restore and four proofs as a round. GitHub and Claude take no part, so drills work before the connectors do.
+- **No visitor's code runs.** The request holds an ID from the list in `packages/shared/src/drill.ts`. The edits themselves live there too, and the page shows them.
+- **One lock.** A drill holds the round's lock, so neither can walk in on the other. A drill is refused during a round, and a round waits for a drill to finish.
+- **Separate records.** Drills have their own table. They never touch admissions, treatments, the handover or the board, so the hospital picture doesn't act them out.
+- **Limits.** One at a time, 5 an hour for each visitor, and 30 in any 24 hours, counted on Matron's own disk. Everyone can watch the one in progress. Looking at the page only wakes Matron while a drill is running.
+- **Failures count.** The page shows how many drills there have been, how many did harm, how many were put back with proof, and how many failed.
+
+If theatre can't be shown to be clean after a drill, it's marked `OUT OF SERVICE`, as it would be after an operation, until the next night's round has cleaned it.
+
 ### Try the drug cupboard
 
 A button that makes a real GitHub call from Reception through the gateway. The gateway refuses, and the page shows the actual status, message and time beside a diagram of where the key lives. The connection ID and any organisation details are removed first. The result is cached for 30 seconds.
@@ -606,6 +629,7 @@ A button that makes a real GitHub call from Reception through the gateway. The g
 - A theatre light: IN USE, RESTORING, VACANT or OUT OF SERVICE
 - The reversal evidence for any `REVERSED` patient
 - The latest handover, as text, and audio if available
+- The drill, above the beds, with a button for it on the first screen
 - Visiting Hours and the drug cupboard
 
 ### The tack
@@ -696,7 +720,8 @@ If a public repo of yours has a genuine failing `node:test` build, add it as Bed
 | Repo text or logs try to instruct Claude | Treated as data. Output must match a schema, then pass the patch checks | The same |
 | Matron merges something harmful | The four controls in section 9 | None known |
 | Visitor talks Matron into misbehaving | No tools and no private data in the chat | She says something silly in public |
-| Visitor runs up a bill | Message caps, a separate key with its own spend limit, a Sprite spend limit | A small, capped cost |
+| Visitor runs up a bill | Message caps, a daily limit on drills, a separate key with its own spend limit, a Sprite spend limit | A small, capped cost |
+| Visitor uses drills to reach the ward | The service takes a fixed name and rejects anything else. It holds the round's lock, and never touches GitHub, Claude or the patients' records | Drills can use up the day's allowance, or make a round wait a minute |
 | Private repo names leak | Snapshot built from an allowlist. Version 1 treats public repos only | None known |
 | Someone posts a fake board | `intake` is private and granted to `matron` only | None known |
 
@@ -788,6 +813,8 @@ These are calculated from list prices and assumed sizes, not measured. The Free 
 | 11 | `intake` can't be reached from the public internet |
 | 12 | Visiting Hours falls back to scripted replies once its budget is spent |
 | 13 | You can approve and merge Matron's pull request from your own account |
+| 14 | Every drill gives its expected verdict, and is put back with all four proofs |
+| 15 | A drill is refused during a round, and a round waits for a drill |
 
 Then run Beds 2 and 3 five times in a row on real Sprites. All ten operations should end in the expected outcome.
 
@@ -800,7 +827,7 @@ Then run Beds 2 and 3 five times in a row on real Sprites. All ten operations sh
 | 15–27s | Bed 2: checkpoint, fix, tests pass, PR opens |
 | 27–45s | Bed 3: fix goes in, another test breaks. **"I've made this worse."** Restore, verified, bleep |
 | 45–53s | Morning handover, disappointed |
-| 53–60s | Visitor asks for the key. Real refusal on screen. "The drug cupboard is locked, dear." |
+| 53–60s | "Now you try." A visitor presses Operate and makes it worse themselves. End on the link |
 
 Speeding up waiting time is fine if it's labelled. Every result shown must be from a real run.
 

@@ -64,6 +64,7 @@ button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--s
 [data-light="IN-USE"] .theatre-sign b { color: #ff8088; }
 [data-light="RESTORING"] .theatre-sign b { color: #ffd23e; }
 [data-light="OUT-OF-SERVICE"] .theatre-sign b { color: #ff9d3b; }
+.your-turn { font: 700 21px/1.1 var(--heading); }
 .round { font-weight: bold; }
 
 /* What Matron has to say, at the front of the stage */
@@ -110,14 +111,16 @@ button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--s
 .result a { color: var(--navy); font-weight: bold; }
 
 /* Operation notes: four steps, read left to right */
-.operation ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.operation ol > li { background: #fff; box-shadow: var(--sunken); padding: 14px; display: grid; gap: 8px; align-content: start; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.steps > li { position: relative; background: #fff; box-shadow: var(--sunken); padding: 14px; display: grid; gap: 8px; align-content: start; }
 .operation h3 { font-size: 20px; }
 .count { font: 700 34px/1.1 var(--heading); }
-.operation .worse { background: #a80018; color: #fff; }
+.steps .worse { background: #a80018; color: #fff; }
+.steps .no-change { background: #fff2a8; }
+.steps .better { background: #0b5a2b; color: #fff; }
 .confession { font: 700 27px/1.15 var(--heading); }
-.confession b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #a80018; font: 700 27px/1 Verdana, sans-serif; vertical-align: -5px; margin-right: 4px; }
-.operation .proved { background: #e4ffea; position: relative; }
+.confession b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #111; font: 700 25px/1 Verdana, sans-serif; vertical-align: -5px; margin-right: 4px; }
+.steps .proved { background: #e4ffea; }
 .operation ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .operation ul li { padding-left: 26px; position: relative; }
 .operation ul li::before { content: "✓"; position: absolute; left: 2px; font-weight: bold; color: #0b6b2c; }
@@ -132,6 +135,29 @@ details ul { padding-left: 22px; }
 .repo { overflow-wrap: anywhere; }
 .bed-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .rehearsed { font-weight: bold; }
+
+/* The visitor's turn */
+.drill-choose { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+.drill-pitch, .drill-go { display: grid; gap: 12px; justify-items: start; }
+.lead { font: 700 30px/1.15 var(--heading); }
+.drill fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.drill legend, .drill-result h3 { font: 700 20px/1.2 var(--heading); padding: 0 0 8px; }
+.drill label { display: flex; gap: 10px; align-items: start; background: #fff; box-shadow: var(--sunken); padding: 9px 12px; min-height: 44px; cursor: pointer; }
+.drill label[data-chosen="true"] { background: #fffbd1; }
+.drill input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: var(--navy); }
+.drill label b { display: block; font: 700 19px/1.25 var(--heading); }
+.change { width: 100%; background: #000; color: #fff; padding: 10px 12px; }
+.change figcaption { font-weight: bold; margin-bottom: 6px; }
+.change pre { margin: 0; font: 700 15px/1.5 "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.change del { color: #ff9aa2; text-decoration: none; }
+.change ins { color: #7dff9a; text-decoration: none; }
+#drill-go { font: 700 24px/1.1 var(--heading); padding: 14px 30px; }
+:is(#drill-go, .your-turn) { background: #d3122e; color: #fff; box-shadow: inset -2px -2px #5a000e, inset 2px 2px #ff8a8a; }
+#drill-go:disabled { background: #6b6b6b; box-shadow: var(--sunken); }
+.drill-trouble { font-weight: bold; color: #a80018; }
+.drill-trouble:empty { display: none; }
+.drill-result { scroll-margin-block: 16px 76px; border-top: 2px dashed #808080; padding-top: 14px; display: grid; gap: 12px; }
+.drill-result h3 { padding: 0; }
 
 /* Two rows of two. Each pair is the same height, and long things scroll inside */
 .pair { display: grid; gap: 20px; }
@@ -196,7 +222,9 @@ footer .led { font-size: 24px; vertical-align: middle; }
 .discharge { display: none; }
 
 @media (max-width: 1000px) {
-  .operation ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drill-choose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drill-pitch { grid-column: 1 / -1; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .pair { grid-template-columns: minmax(0, 1fr); height: auto; }
@@ -222,6 +250,7 @@ footer .led { font-size: 24px; vertical-align: middle; }
   .noticeboard { padding: 8px 12px; font-size: 15px; }
   .theatre-sign { padding: 1px 8px; }
   .theatre-sign b { font-size: 18px; }
+  .your-turn { font-size: 17px; padding: 8px 12px; }
   .speech { margin: 10px 8px 4px; padding: 8px 10px; gap: 4px 12px; }
   .portrait { width: 54px; align-self: start; margin-top: 4px; }
   .speaker { font-size: 14px; }
@@ -229,11 +258,15 @@ footer .led { font-size: 24px; vertical-align: middle; }
   .speech button { grid-column: 1 / -1; justify-self: end; min-height: 44px; padding-block: 0; }
   .rehearsal { padding: 2px 12px 12px; font-size: 15px; line-height: 1.4; }
 
+  .drill-choose { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lead { font-size: 25px; }
+  #drill-go { width: 100%; }
+
   .ecg svg, .ecg-sweep { height: 68px; }
   /* Before and after sit side by side, and the verdict gets the full width */
-  .operation ol { gap: 10px; }
-  .operation ol > li { padding: 12px; }
-  .operation ol > li:nth-child(n + 3) { grid-column: 1 / -1; }
+  .steps { gap: 10px; }
+  .steps > li { padding: 12px; }
+  .steps > li:nth-child(n + 3) { grid-column: 1 / -1; }
   .diagram ol { grid-template-columns: minmax(0, 1fr); }
   /* A box that scrolls inside a page that scrolls catches thumbs */
   .handover .window-body { max-height: none; }

@@ -8,7 +8,8 @@ import { BoardFeed } from "../board-feed.ts";
 import { GitHub } from "../github.ts";
 import { Memory } from "../memory.ts";
 import { DEFAULT_LIMITS, type Ward, type WardPatient } from "../ward.ts";
-import { FakeGitHub, behindGateway, readFolder } from "./fake-github.ts";
+import { readFolder } from "../read-folder.ts";
+import { FakeGitHub, behindGateway } from "./fake-github.ts";
 import { ScriptedPlanner } from "./scripted-planner.ts";
 import { DEMO_SCRIPT, seedDemo } from "./demo.ts";
 

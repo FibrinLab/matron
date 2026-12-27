@@ -1,7 +1,7 @@
 // The intake and the public site are separate processes. This folder is all they share.
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BoardSnapshot } from "@matron/shared";
+import { BoardSnapshot, DrillReport } from "@matron/shared";
 
 export const dataDir = (): string => process.env.RECEPTION_DATA ?? ".reception";
 const boardFile = () => join(dataDir(), "board.json");
@@ -31,6 +31,19 @@ export function snapshotTag(): string {
   const stat = statSync(boardFile(), { throwIfNoEntry: false });
   return stat ? `"${stat.ino}-${stat.mtimeMs}"` : '"empty"';
 }
+
+/** The last word from Matron about drills. */
+export const drillReport = {
+  read(): DrillReport | null {
+    try {
+      return DrillReport.parse(JSON.parse(readFileSync(join(dataDir(), "drill.json"), "utf8")));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error("The saved drill can't be read", error);
+      return null;
+    }
+  },
+  write: (report: DrillReport): void => writeWhole(join(dataDir(), "drill.json"), JSON.stringify(report)),
+};
 
 export function countVisitor(): number {
   const path = join(dataDir(), "visitors");

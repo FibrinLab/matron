@@ -31,11 +31,14 @@ export function deploy({ dir, config, deployment: { org, gateways } }: WardFolde
     { name: THEATRE, label: "theatre", cpus: 2, ramGb: 4, idle: "5m", limit: "1.50" },
     { name: RECEPTION, label: "front-desk", cpus: 1, ramGb: 1, idle: "1m", limit: "1.50" },
   ];
+  const WARD = "ward-supervisor";
   const GRANTS = [
-    { id: "ward-to-theatre", service: "theatre", to: "theatre", why: "Matron runs operations" },
-    { id: "ward-checkpoints", service: "sprite.checkpoint", to: "theatre", why: "Matron takes the baseline checkpoint" },
-    { id: "ward-restores", service: "sprite.restore", to: "theatre", why: "Matron puts theatre back" },
-    { id: "ward-to-board", service: "intake", to: "front-desk", why: "Matron updates the board" },
+    { id: "ward-to-theatre", service: "theatre", from: WARD, to: "theatre", why: "Matron runs operations" },
+    { id: "ward-checkpoints", service: "sprite.checkpoint", from: WARD, to: "theatre", why: "Matron takes the baseline checkpoint" },
+    { id: "ward-restores", service: "sprite.restore", from: WARD, to: "theatre", why: "Matron puts theatre back" },
+    { id: "ward-to-board", service: "intake", from: WARD, to: "front-desk", why: "Matron updates the board" },
+    // The only way in from the public side. The service takes the name of a drill and nothing else.
+    { id: "desk-to-drills", service: "drills", from: "front-desk", to: WARD, why: "Visitors start a drill from a fixed list" },
   ];
   const NO_INTERNET = { rules: [{ domain: "*", action: "deny" }] };
   const NPM_ONLY = { rules: [{ domain: "registry.npmjs.org", action: "allow", methods: ["GET", "HEAD"] }] };
@@ -85,9 +88,9 @@ export function deploy({ dir, config, deployment: { org, gateways } }: WardFolde
       fly("spend-limit", "set", "-o", org, name, limit);
     }
     const grants = fly("grants", "list", "-o", org, "--json");
-    for (const { id, service, to, why } of GRANTS) {
+    for (const { id, service, from, to, why } of GRANTS) {
       if (grants.includes(`"${id}"`)) continue;
-      fly("grants", "create", id, "-o", org, "--service", service, "--source-label", "ward-supervisor", "--target-label", to, "--description", why);
+      fly("grants", "create", id, "-o", org, "--service", service, "--source-label", from, "--target-label", to, "--description", why);
       if (!flags.dryRun) console.log(`  granted ${service}`);
     }
   }
@@ -156,6 +159,7 @@ mkdir /srv/theatre/data`;
       PORT: "8080",
       HOSTNAME: "0.0.0.0",
       HIDDEN_NAMES: org,
+      DRILL_URL: `http://drills--${MATRON}.sprite.internal`,
       ...(gateways.visitors ? { CLAUDE_GATEWAY_URL: gateways.visitors } : {}),
       ...(gateways.github ? { GITHUB_GATEWAY_URL: gateways.github } : {}),
     };
@@ -189,7 +193,14 @@ mkdir /srv/theatre/data`;
     step("Matron");
     push(MATRON, `${assetsDir}matron.mjs`, `${HOME}/matron/matron.mjs`);
     push(MATRON, join(dir, "ward.config.json"), `${HOME}/matron/ward.config.json`);
+    push(MATRON, `${assetsDir}patients.tgz`, `${HOME}/matron/patients.tgz`);
+    inside(MATRON, `cd ${HOME}/matron; rm -rf patients; mkdir patients; tar -xzf patients.tgz -C patients; rm patients.tgz`);
     setPolicy(MATRON, "no-internet", NO_INTERNET);
+    const node = nodeIn(MATRON);
+    // Drills need neither GitHub nor Claude, so they work before the connectors do.
+    const drills = { NODE_ENV: "production", HOST: "0.0.0.0", PORT: "8090", CLEAN_CHECKPOINT: cleanCheckpoint };
+    register(MATRON, "drills", 8090, drills, [node, `${HOME}/matron/matron.mjs`, "drills"]);
+    fly("services", "restart", MATRON, "drills", "-o", org);
     if (!gateways.github || !gateways.claude) {
       console.log("  waiting for the GitHub and Claude connectors");
       return;
@@ -201,7 +212,6 @@ mkdir /srv/theatre/data`;
       cleanCheckpoint,
     };
     push(MATRON, write("settings.json", settings), `${HOME}/matron/settings.json`);
-    const node = nodeIn(MATRON);
     console.log(inside(MATRON, `${node} ${HOME}/matron/matron.mjs check`));
     if (flags.schedule && fly("automations", "list", "-o", org, MATRON).includes("night-round")) console.log("  the nightly round is already scheduled");
     else if (flags.schedule) {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Config } from "../../matron/src/config.ts";
 import { DEMO_PATIENTS } from "../../matron/src/local/demo.ts";
+import { openLocalDrills } from "../../matron/src/local/drills.ts";
 import { runLocalRound } from "../../matron/src/local/local-round.ts";
 import { assetsDir } from "./assets.ts";
 
@@ -56,8 +57,10 @@ export async function demo({ port, fast, exit }: { port: number; fast: boolean; 
     const { status, error, stderr } = spawnSync("tar", ["-xzf", `${assetsDir}${name}.tgz`, "-C", join(dir, name)], { encoding: "utf8" });
     if (status !== 0) throw new Error(`The ${name} couldn't be unpacked: ${error?.message ?? stderr}`);
   }
+  const drills = await openLocalDrills({ patientsDir: join(dir, "patients"), dir: join(dir, "drills"), port: 0, theatreEntry: `${assetsDir}theatre.mjs` });
   const env = {
     ...process.env,
+    DRILL_URL: drills,
     NODE_ENV: "production",
     NEXT_TELEMETRY_DISABLED: "1",
     RECEPTION_DATA: join(dir, "data"),

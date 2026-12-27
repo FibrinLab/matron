@@ -1,7 +1,7 @@
 // Ward memory: SQLite on Matron's own disk (spec section 10).
 import type { HandoverEntry } from "./handover.ts";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { type Baseline, DAY_MS, type Observations, type Rews, type SuiteRun, type Verdict } from "@matron/shared";
+import { type Baseline, DAY_MS, type Drill, type DrillReport, type Observations, type Rews, type SuiteRun, type Verdict } from "@matron/shared";
 
 const MIGRATIONS = [
   `
@@ -83,6 +83,15 @@ const MIGRATIONS = [
   ) STRICT;
   `,
   "ALTER TABLE handovers ADD COLUMN entries TEXT NOT NULL DEFAULT '[]';",
+  // Visitors' drills. Kept apart from the patients' own records, which they must never touch.
+  `
+  CREATE TABLE drills (
+    id TEXT PRIMARY KEY,
+    started_at INTEGER NOT NULL,
+    closed INTEGER NOT NULL DEFAULT 0,
+    record TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const LOCK_TIMEOUT_MS = 5 * 60_000;
@@ -247,6 +256,48 @@ export class Memory {
 
   releaseLock(holder: string): void {
     this.#run("DELETE FROM round_lock WHERE holder = ?", holder);
+  }
+
+  /** Who holds the lock, or null if it's free or its holder is long gone. */
+  lockHolder(now: number): string | null {
+    return (this.#one("SELECT holder FROM round_lock WHERE heartbeat_at >= ?", now - LOCK_TIMEOUT_MS)?.holder as string) ?? null;
+  }
+
+  // Drills
+
+  /** A drill stays open until theatre is clean again. */
+  saveDrill(drill: Drill, closed: boolean): void {
+    this.#run(
+      `INSERT INTO drills (id, started_at, closed, record) VALUES (?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET closed = excluded.closed, record = excluded.record`,
+      drill.id,
+      drill.startedAt,
+      closed ? 1 : 0,
+      JSON.stringify(drill),
+    );
+  }
+
+  latestDrill(): Drill | null {
+    const row = this.#one("SELECT record FROM drills ORDER BY started_at DESC, rowid DESC LIMIT 1");
+    return row ? parse(row.record) : null;
+  }
+
+  openDrills(): Drill[] {
+    return this.#all("SELECT record FROM drills WHERE closed = 0").map((row) => parse(row.record));
+  }
+
+  drillsSince(time: number): number {
+    return this.#one("SELECT count(*) AS n FROM drills WHERE started_at >= ?", time)!.n as number;
+  }
+
+  drillTally(): DrillReport["tally"] {
+    const row = this.#one(`
+      SELECT count(*) AS drills,
+        coalesce(sum(record ->> 'verdict' = 'worse'), 0) AS worse,
+        coalesce(sum(record ->> 'step' = 'done'), 0) AS put_back,
+        coalesce(sum(record ->> 'step' = 'failed'), 0) AS failed
+      FROM drills WHERE record ->> 'step' IN ('done', 'failed')`)!;
+    return { drills: row.drills as number, worse: row.worse as number, putBack: row.put_back as number, failed: row.failed as number };
   }
 
   // Observations

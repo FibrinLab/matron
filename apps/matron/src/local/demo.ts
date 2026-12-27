@@ -1,6 +1,7 @@
 // The three demo patients, and the treatments that stand in for Claude's.
 import { join } from "node:path";
-import { type FakeGitHub, readFolder } from "./fake-github.ts";
+import { readFolder } from "../read-folder.ts";
+import type { FakeGitHub } from "./fake-github.ts";
 import type { ScriptedPlanner } from "./scripted-planner.ts";
 
 export const DEMO_PATIENTS = ["patient-tinsel", "patient-pudding", "patient-sprout"];

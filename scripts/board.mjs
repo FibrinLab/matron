@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const reception = `${root}apps/reception`;
-const env = { ...process.env, RECEPTION_DATA: `${root}.ward/reception`, PORT: "8080", HOSTNAME: "127.0.0.1", NEXT_TELEMETRY_DISABLED: "1" };
+const env = { ...process.env, RECEPTION_DATA: `${root}.ward/reception`, PORT: "8080", HOSTNAME: "127.0.0.1", NEXT_TELEMETRY_DISABLED: "1", DRILL_URL: "http://127.0.0.1:8082" };
 const next = `${root}node_modules/next/dist/bin/next`;
 // The same self-contained server that gets deployed. The build leaves it to us to put the static files beside it.
 const standalone = `${reception}/.next/standalone/apps/reception`;
@@ -20,7 +20,7 @@ if (!existsSync(`${reception}/.next/BUILD_ID`) || process.argv.includes("--build
 }
 cpSync(`${reception}/.next/static`, `${standalone}/.next/static`, { recursive: true });
 cpSync(`${reception}/public`, `${standalone}/public`, { recursive: true });
-const children = [run(["apps/reception/src/intake/main.ts"]), run(["server.js"], standalone)];
+const children = [run(["apps/reception/src/intake/main.ts"]), run(["apps/matron/src/local/drills-main.ts"]), run(["server.js"], standalone)];
 const stop = () => children.forEach((child) => child.kill());
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);

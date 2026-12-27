@@ -9,13 +9,13 @@ import {
   countTests,
   failureSignature,
   judge,
-  matchesBaseline,
   readBaseline,
 } from "@matron/shared";
 import { bleep, defuse, openMatronPull, openRecoveryPull, quoteDiff, quoteLog } from "./correspondence.ts";
 import type { Commit } from "./github.ts";
-import type { Admission, Outcome, ReversalEvidence, Treatment } from "./memory.ts";
+import type { Admission, Outcome, Treatment } from "./memory.ts";
 import { type PreviousAttempt, writePlanRequest } from "./planning.ts";
+import { emptyTheatre, putBack } from "./put-back.ts";
 import type { Ward, WardPatient } from "./ward.ts";
 
 const MAX_ATTEMPTS = 2;
@@ -73,10 +73,7 @@ export async function cleanTheatre(ward: Ward): Promise<boolean> {
   const { theatre, memory, limits } = ward;
   await ward.board.restoring(true);
   try {
-    const before = await theatre.health().catch(() => null);
-    await theatre.host.restore("clean");
-    const health = await theatre.waitForRestart(before?.processId ?? null, limits.restoreMs);
-    if (health.contaminated || health.admission) throw new Error("the clean checkpoint isn't clean");
+    await emptyTheatre(theatre, limits);
     return true;
   } catch (error) {
     memory.closeTheatre(theatre.host.name, `Theatre couldn't be cleaned: ${(error as Error).message}`);
@@ -224,44 +221,14 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
   return { outcome: applied > 0 ? "REVERSED" : "REFERRED", reason: story.join(" ") };
 }
 
-/** Restores the baseline and proves it four ways. Never skipped or cut short to save time. */
+/** Restores the baseline and proves it. Never skipped or cut short to save time. */
 async function reverse(ward: Ward, { id, patient }: Case, baseline: Baseline, sourceHash: string | null): Promise<void> {
   const { memory, theatre, limits } = ward;
-  const evidence: ReversalEvidence = {
-    oldProcessId: "",
-    newProcessId: null,
-    restarted: false,
-    markerGone: false,
-    sourceMatches: false,
-    testsMatch: false,
-  };
-  let trouble = "";
   await ward.board.restoring(true);
-  try {
-    evidence.oldProcessId = (await theatre.health()).processId;
-    await theatre.host.restore("baseline");
-    const health = await theatre.waitForRestart(evidence.oldProcessId, limits.restoreMs);
-    evidence.newProcessId = health.processId;
-    evidence.restarted = true;
-    evidence.markerGone = !health.contaminated;
-    evidence.sourceMatches = sourceHash !== null && health.sourceHash === sourceHash;
-    if (evidence.markerGone && evidence.sourceMatches) {
-      const [again] = await theatre.run({ kind: "verify", testTimeoutMs: limits.testMs }, limits.testMs + 30_000);
-      evidence.testsMatch = matchesBaseline(baseline, again!);
-    }
-  } catch (error) {
-    trouble = ` ${(error as Error).message}`;
-  }
+  const { evidence, problem } = await putBack(theatre, baseline, sourceHash, limits);
   memory.setEvidence(id, evidence);
   await ward.board.restoring(false);
-
-  const failed = [
-    !evidence.restarted && "theatre didn't restart",
-    !evidence.markerGone && "the contamination marker is still there",
-    !evidence.sourceMatches && "the source doesn't match",
-    !evidence.testsMatch && "the tests don't match the baseline",
-  ].filter(Boolean);
-  if (failed.length > 0) throw new ReversalFailed(`The reversal couldn't be proved: ${failed.join(", ")}.${trouble}`);
+  if (problem) throw new ReversalFailed(problem);
   ward.log(`Bed ${patient.bed}: reversed, and all four checks passed`);
 }
 

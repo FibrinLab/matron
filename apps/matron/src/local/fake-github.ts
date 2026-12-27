@@ -1,8 +1,6 @@
 // A small GitHub that lives in memory and answers the same requests as the real
 // one, so local rounds use the real client.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { type RepoFile, isAllowedPath } from "@matron/shared";
 
 interface TreeEntry {
@@ -225,12 +223,4 @@ export function behindGateway(repos: string[], upstream: typeof fetch): typeof f
     isAllowedPath(repos, new URL(String(input)).pathname)
       ? upstream(input, init)
       : Response.json({ error: "This connector doesn't allow that path" }, { status: 403 });
-}
-
-/** Reads a folder as repo source. */
-export function readFolder(root: string): RepoFile[] {
-  return readdirSync(root, { recursive: true, encoding: "utf8" })
-    .filter((path) => !path.split("/").includes("node_modules") && statSync(join(root, path)).isFile())
-    .sort()
-    .map((path) => ({ path, mode: "100644", encoding: "utf-8", content: readFileSync(join(root, path), "utf8") }));
 }

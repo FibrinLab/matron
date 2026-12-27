@@ -9,6 +9,7 @@ import { patientName } from "../lib/scene-model.ts";
 import { useStill } from "./use-still.tsx";
 import { Bed } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
+import { Drill } from "./drill.tsx";
 import { DrugCupboard } from "./drug-cupboard.tsx";
 import { Hospital } from "./hospital.tsx";
 import { Operation } from "./operation.tsx";
@@ -56,6 +57,9 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           <p className="theatre-sign" role="status">
             Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}: <b>{light}</b>
           </p>
+          <a className="button your-turn" href="#drill">
+            Make it worse yourself
+          </a>
           <p className="round">{describeRound(board)}</p>
         </div>
         {board?.mode === "rehearsal" && (
@@ -65,6 +69,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         )}
       </header>
       <main>
+        <Drill />
         {board ? (
           <>
             <div className="beds" id="beds">
@@ -106,8 +111,9 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
       </footer>
 
       <nav className="taskbar" aria-label="Ward">
+        <a href="#drill">Drill</a>
         <a href="#beds">Beds</a>
-        {operated.length > 0 && <a href="#operation">Operation</a>}
+        {operated.length > 0 && <a href="#operation">Notes</a>}
         <a href="#handover">Handover</a>
         <a href="#visiting">Visit</a>
         <a href="#cupboard">Drugs</a>

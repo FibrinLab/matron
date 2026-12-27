@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { ClaudePlanner } from "./claude-planner.ts";
-import { readFolder } from "./local/fake-github.ts";
+import { readFolder } from "./read-folder.ts";
 import { type CaseNotes, importedBy, withoutPasses, writePlanRequest } from "./planning.ts";
 
 const sprout = readFolder(join(fileURLToPath(new URL("../../../patients", import.meta.url)), "patient-sprout"));
