@@ -9,11 +9,9 @@ export type BleepReason =
   | "critical"
   | "critical-issue"
   | "ineligible"
+  | "needs-a-person"
   | "not-reproduced"
-  | "referred"
-  | "reversed"
-  | "safety-check"
-  | "theatre-fault";
+  | "safety-check";
 
 export interface Bleep {
   url: string;

@@ -1,0 +1,34 @@
+{
+  "timezone": "Europe/London",
+  "operationsPerRound": 2,
+  "tokensPerRound": 200000,
+  "models": { "treatment": "claude-sonnet-5-6", "voice": "claude-haiku-5-5" },
+  "theatres": ["theatre-1"],
+  "owner": "FibrinLab",
+  "patients": [
+    {
+      "bed": 1,
+      "repo": "st-sprites-general/patient-tinsel",
+      "defaultBranch": "main",
+      "ciWorkflow": ".github/workflows/ci.yml",
+      "status": "active",
+      "public": true
+    },
+    {
+      "bed": 2,
+      "repo": "st-sprites-general/patient-pudding",
+      "defaultBranch": "main",
+      "ciWorkflow": ".github/workflows/ci.yml",
+      "status": "active",
+      "public": true
+    },
+    {
+      "bed": 3,
+      "repo": "st-sprites-general/patient-sprout",
+      "defaultBranch": "main",
+      "ciWorkflow": ".github/workflows/ci.yml",
+      "status": "active",
+      "public": true
+    }
+  ]
+}

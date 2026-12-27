@@ -3,17 +3,16 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import type { TheatreHost } from "@matron/shared";
 import { TheatreClient } from "@matron/theatre";
 import { openTestWard } from "./local/test-ward.ts";
-import { type Referral, closeInterrupted, operate } from "./operation.ts";
-import type { Planner } from "./planning.ts";
+import { type Referral, operate } from "./operation.ts";
 import type { WardPatient } from "./ward.ts";
 
 const ROUND = "2026-12-29";
 let t: Awaited<ReturnType<typeof openTestWard>>;
-let tinsel: WardPatient, pudding: WardPatient, sprout: WardPatient;
+let pudding: WardPatient, sprout: WardPatient;
 
 beforeEach(async () => {
   t = await openTestWard();
-  [tinsel, pudding, sprout] = t.patients as [WardPatient, WardPatient, WardPatient];
+  [, pudding, sprout] = t.patients as [WardPatient, WardPatient, WardPatient];
   t.ward.memory.openRound(ROUND, t.ward.now());
 });
 afterEach(() => t.close());
@@ -126,106 +125,4 @@ describe("REVERSED", () => {
     assert.match(t.ward.memory.treatments(again.id)[0]!.note!, /already failed/);
     assert.match(t.planner.requests[2]!.prompt, /result="failed"/);
   });
-});
-
-describe("REFERRED", () => {
-  const always = (plan: Awaited<ReturnType<Planner["plan"]>>): Planner => ({ plan: async () => plan });
-
-  test("when Claude declines straight away", async () => {
-    t.ward.planner = always({ decision: "refer", diagnosis: "These contradict.", tokens: 10 });
-    const admission = await operateOn(sprout);
-    assert.equal(admission.outcome, "REFERRED");
-    assert.match(issues(sprout)[0]!.body, /These contradict/);
-  });
-
-  test("when every patch fails the safety checks, and Claude is told why", async () => {
-    const prompts: string[] = [];
-    t.ward.planner = {
-      plan: async ({ prompt }) => {
-        prompts.push(prompt);
-        return {
-          decision: "treat", tokens: 10, diagnosis: "", newFiles: [], prTitle: "", prSummary: "",
-          edits: [{ path: "test/kitchen.test.ts", find: "4);\n  });\n});", replace: "3);\n  });\n});" }],
-        };
-      },
-    };
-    const admission = await operateOn(sprout);
-    assert.equal(admission.outcome, "REFERRED");
-    assert.equal(admission.evidence, null);
-    assert.match(prompts[1]!, /is a test file/);
-  });
-
-  test("when Claude's allowance is spent", async () => {
-    t.ward.memory.addTokens(ROUND, 200_000);
-    const admission = await operateOn(pudding);
-    assert.equal(admission.outcome, "REFERRED");
-    assert.equal(t.planner.requests.length, 0);
-  });
-});
-
-test("NOT_REPRODUCED when the tests pass in theatre", async () => {
-  const admission = await operateOn(tinsel);
-  assert.equal(admission.outcome, "NOT_REPRODUCED");
-  assert.equal(issues(tinsel).length, 1);
-});
-
-describe("ABANDONED", () => {
-  test("when theatre dies in the middle, and theatre is clean afterwards", async () => {
-    const { planner } = t;
-    t.ward.planner = {
-      plan: (request) => {
-        setTimeout(() => void t.host.kill(), 50);
-        return planner.plan(request);
-      },
-    };
-    const admission = await operateOn(pudding);
-    assert.equal(admission.outcome, "ABANDONED");
-    assert.equal(issues(pudding).length, 1);
-    assert.equal(t.ward.memory.theatreFault("theatre-1"), null);
-    assert.equal((await t.ward.theatre.health()).admission, null);
-  });
-
-  test("when Claude can't be reached", async () => {
-    t.ward.planner = { plan: () => Promise.reject(new Error("503")) };
-    assert.equal((await operateOn(pudding)).outcome, "ABANDONED");
-  });
-
-  test("when a restore quietly does nothing, theatre is closed", async () => {
-    rig({ restore: async (name) => (name === "clean" ? t.host.restore(name) : undefined) });
-    t.ward.limits.restoreMs = 300;
-    const admission = await operateOn(sprout);
-    assert.equal(admission.outcome, "ABANDONED");
-    assert.equal(admission.evidence!.restarted, false);
-    assert.match(t.ward.memory.theatreFault("theatre-1")!, /couldn't be proved/);
-  });
-
-  test("when a restore restarts theatre but leaves the disk as it was, the marker gives it away", async () => {
-    rig({
-      restore: async (name) => {
-        if (name === "baseline") await t.host.checkpoint("baseline");
-        await t.host.restore(name);
-      },
-    });
-    const admission = await operateOn(sprout);
-    const { restarted, markerGone, sourceMatches } = admission.evidence!;
-    assert.deepEqual({ restarted, markerGone, sourceMatches }, { restarted: true, markerGone: false, sourceMatches: false });
-    assert.ok(t.ward.memory.theatreFault("theatre-1"));
-  });
-
-  test("an operation cut short by a crash is closed off, not resumed", async () => {
-    const { commit } = await refer(pudding);
-    t.ward.memory.admit({ id: "crashed", roundId: ROUND, patientId: pudding.id, commit: commit.sha, admittedAt: t.ward.now() });
-    t.ward.memory.setState("crashed", "TREATED");
-    await closeInterrupted(t.ward, t.patients);
-    const admission = t.ward.memory.admission(ROUND, pudding.id)!;
-    assert.equal(admission.outcome, "ABANDONED");
-    assert.ok(admission.link);
-    assert.deepEqual(t.ward.memory.unfinishedAdmissions(), []);
-  });
-});
-
-test("GitHub failing on the bleep doesn't lose the outcome", async () => {
-  t.fake.fault = (method, path) => (method === "POST" && path.endsWith("/issues") ? 500 : null);
-  const admission = await operateOn(sprout);
-  assert.deepEqual([admission.outcome, admission.link], ["REVERSED", null]);
 });

@@ -13,7 +13,8 @@
   "scripts": {
     "test": "node --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "round": "node apps/matron/src/local/main.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

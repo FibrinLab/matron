@@ -115,14 +115,14 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
 
   let previous: PreviousAttempt | null = null;
   let applied = 0;
-  let reason = "";
+  const story: string[] = [];
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     if (attempt > 1 && deadline - ward.now() < slowestRun * 3) {
-      reason += " There wasn't time for another attempt.";
+      story.push("There wasn't time for another attempt.");
       break;
     }
     if (memory.round(operation.roundId)!.tokensUsed >= limits.tokensPerRound) {
-      reason += " Tonight's Claude allowance is used up.";
+      story.push("Tonight's Claude allowance is used up.");
       break;
     }
     const record = (treatment: Partial<Treatment>) =>
@@ -148,12 +148,12 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
 
     if (plan.decision === "refer") {
       record({ diagnosis: plan.diagnosis, note: "Claude referred this to a person" });
-      reason = "Claude says this needs a person.";
+      story.push("Claude says this needs a person.");
       break;
     }
     if (plan.decision === "none") {
       record({ note: plan.reason });
-      reason = `${plan.reason}.`;
+      story.push(`${plan.reason}.`);
       // What was learnt from an applied patch is worth more than this.
       previous ??= { patch: null, verdict: null, rejected: plan.reason, broken: [] };
       continue;
@@ -164,7 +164,7 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
       const why = built.reasons.join("; ");
       record({ diagnosis: plan.diagnosis, note: `The patch was rejected: ${why}` });
       ward.log(`Bed ${patient.bed}: attempt ${attempt} rejected. ${why}`);
-      reason = "The patch didn't pass the safety checks.";
+      story.push(`Patch ${attempt} didn't pass the safety checks.`);
       previous = { patch: null, verdict: null, rejected: why, broken: [] };
       continue;
     }
@@ -206,14 +206,14 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
 
     await reverse(ward, operation, baseline, sourceHash);
     failedHashes.add(patch.hash);
-    reason = result.verdict === "worse" ? "Treatment made it worse, and was undone." : "Treatment didn't work, and was undone.";
+    story.push(result.verdict === "worse" ? "Treatment made it worse, and was undone." : "Treatment didn't work, and was undone.");
     const broken = result.broken.map(
       (testId): TestResult => after.tests.find((test) => test.id === testId) ?? { id: testId, status: "failed" },
     );
     previous = { patch: patch.diff, verdict: result.verdict, rejected: null, broken };
   }
 
-  return applied > 0 ? { outcome: "REVERSED", reason: reason.trim() } : { outcome: "REFERRED", reason: reason.trim() };
+  return { outcome: applied > 0 ? "REVERSED" : "REFERRED", reason: story.join(" ") };
 }
 
 /** Restores the baseline and proves it four ways. Never skipped or cut short to save time. */
@@ -302,8 +302,9 @@ function bleepOutcome(ward: Ward, patient: WardPatient, admission: Admission) {
   paragraphs.push(`Commit \`${admission.commit}\`, admission \`${admission.id}\`.`);
 
   const titles = {
-    REVERSED: ["reversed", "I couldn't fix this build, and I've put it back as I found it"],
-    REFERRED: ["referred", "This build needs a person"],
+    // One reason for both, so a problem that is referred one night and reversed the next has one bleep.
+    REVERSED: ["needs-a-person", "I couldn't fix this build, and I've put it back as I found it"],
+    REFERRED: ["needs-a-person", "This build needs a person"],
     NOT_REPRODUCED: ["not-reproduced", "This build fails in CI but not in theatre"],
     ABANDONED: ["abandoned", "I had to abandon an operation"],
   } as const;
