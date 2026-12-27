@@ -6,3 +6,4 @@ export * from "./signature.ts";
 export * from "./repo-file.ts";
 export * from "./diff.ts";
 export * from "./patch.ts";
+export * from "./theatre-protocol.ts";

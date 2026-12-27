@@ -4,5 +4,8 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "dependencies": { "@matron/shared": "0.1.0" }
+  "dependencies": {
+    "@matron/shared": "0.1.0",
+    "zod": "^4.6.7"
+  }
 }
