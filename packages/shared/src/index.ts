@@ -10,4 +10,5 @@ export * from "./theatre-protocol.ts";
 export * from "./gateway-policy.ts";
 export * from "./snapshot.ts";
 export * from "./character.ts";
+export * from "./drill-list.ts";
 export * from "./drill.ts";
