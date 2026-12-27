@@ -104,7 +104,7 @@ export async function runTests(workspace: string, timeoutMs: number): Promise<Su
     const result = await run("npm", ["test"], workspace, patientEnv(scratch, { NODE_OPTIONS }), timeoutMs);
     const { tests, finished } = readResults(output);
     return {
-      ran: finished && !result.timedOut && tests.some((test) => test.id.includes(" > ")),
+      ran: finished && !result.timedOut && tests.length > 0,
       exitCode: result.exitCode,
       durationMs: result.durationMs,
       tests,

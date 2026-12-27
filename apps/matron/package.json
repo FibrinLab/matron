@@ -4,5 +4,9 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "dependencies": { "@matron/shared": "0.1.0" }
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@matron/shared": "0.1.0",
+    "zod": "^4.6.7"
+  }
 }
