@@ -39,6 +39,12 @@ export class Sandbox {
     spawnSync("sudo", ["-n", "pkill", "-KILL", "-u", this.#user]);
   }
 
+  /** Removes a scratch folder. The patient's own folders in it can't be deleted by theatre's user. */
+  remove(scratch: string): void {
+    const { status, stderr, error } = spawnSync("sudo", ["-n", "rm", "-rf", "--one-file-system", "--", scratch], { encoding: "utf8" });
+    if (status !== 0) throw new Error(`The scratch folder couldn't be removed: ${error?.message ?? stderr.trim()}`);
+  }
+
   /** Fails early and plainly if tests couldn't be contained here. */
   check(): void {
     const [command, args] = this.wrap("/usr", "/tmp", {}, ["/usr/bin/true"]);

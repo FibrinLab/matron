@@ -51,7 +51,7 @@ describe("the sandbox", { skip: works ? false : "bubblewrap isn't set up here" }
 
   test("tests run and report as usual, and can use a scratch folder", async () => {
     const run = await runOnce(`
-      test("passes", () => { fs.writeFileSync(process.env.TMPDIR + "/note", "hello"); });
+      test("passes", () => { fs.mkdirSync(process.env.TMPDIR + "/own/folder", { recursive: true }); fs.writeFileSync(process.env.TMPDIR + "/own/folder/note", "hello"); fs.chmodSync(process.env.TMPDIR + "/own", 0); });
       test("fails", () => assert.equal(1, 2));`);
     assert.equal(run.ran, true, run.logTail);
     assert.deepEqual(run.tests.map(({ id, status }) => [id, status]), [

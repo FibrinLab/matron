@@ -71,19 +71,20 @@ function patientEnv(home: string, extra: Record<string, string> = {}): Record<st
   return { PATH: process.env.PATH ?? "", HOME: home, TMPDIR: home, CI: "1", LANG: "C.UTF-8", ...extra };
 }
 
-async function withScratch<T>(use: (dir: string) => Promise<T>): Promise<T> {
+async function withScratch<T>(sandbox: Sandbox | null, use: (dir: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "theatre-"));
   try {
     return await use(dir);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    if (sandbox) sandbox.remove(dir);
+    else rmSync(dir, { recursive: true, force: true });
   }
 }
 
 /** Installs dependencies. No code from the repo or its packages runs here. */
 export async function install(workspace: string): Promise<void> {
   if (!existsSync(join(workspace, "package-lock.json"))) throw new Error("There is no package-lock.json");
-  await withScratch(async (scratch) => {
+  await withScratch(null, async (scratch) => {
     const args = ["ci", "--ignore-scripts", "--no-audit", "--no-fund"];
     const result = await run("npm", args, workspace, patientEnv(scratch), INSTALL_TIMEOUT_MS);
     if (result.timedOut) throw new Error("npm ci timed out");
@@ -93,7 +94,7 @@ export async function install(workspace: string): Promise<void> {
 
 /** Runs the patient's own `npm test`, unchanged, and reads the results from our reporter. Local mode has no sandbox. */
 export async function runTests(workspace: string, timeoutMs: number, sandbox: Sandbox | null = null): Promise<SuiteRun> {
-  return withScratch(async (scratch) => {
+  return withScratch(sandbox, async (scratch) => {
     const reporter = join(scratch, "reporter.mjs");
     const output = join(scratch, "results.jsonl");
     writeFileSync(reporter, REPORTER_SOURCE);
