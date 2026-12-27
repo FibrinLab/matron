@@ -119,7 +119,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         <a href="#visiting">Visit</a>
         <a href="#cupboard">Drugs</a>
         <button type="button" id="calm" aria-pressed={calm} onClick={() => setCalm(!calm)}>
-          {calm ? "Move about" : "Keep still"}
+          <span>{calm ? "Move about" : "Keep still"}</span>
         </button>
       </nav>
 

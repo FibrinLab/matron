@@ -8,7 +8,7 @@
   --sunken: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: 16px; scroll-behavior: smooth; }
+html { scroll-padding-top: 16px; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* A trim of Christmas jumper, and no more than that */
 .ward::before { content: ""; display: block; height: 50px; background: url("/knit.svg") 0 0 / auto 290px; border-bottom: 4px solid #0b2e19; }
 body { margin: 0; color: var(--ink); font: 17px/1.5 Verdana, Tahoma, "DejaVu Sans", sans-serif; background: #2f6f68; overflow-x: clip; }
@@ -24,7 +24,7 @@ main { max-width: 1240px; margin: auto; padding: 20px 16px 32px; display: grid; 
 .title-buttons { display: flex; gap: 2px; }
 .title-buttons i { width: 20px; height: 18px; background: var(--grey); color: #000; box-shadow: var(--bevel); font: bold 13px/16px Verdana, sans-serif; text-align: center; }
 .window-body { padding: 14px; display: grid; gap: 12px; align-content: start; }
-button, .button { font: bold 16px/1.2 Verdana, Tahoma, sans-serif; color: var(--ink); background: var(--grey); border: 0; box-shadow: var(--bevel); padding: 12px 16px; min-height: 44px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+button, .button { font: bold 16px/1.2 Verdana, Tahoma, sans-serif; color: var(--ink); background: var(--grey); border: 0; box-shadow: var(--bevel); padding: 12px 16px; min-height: 44px; cursor: pointer; touch-action: manipulation; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--sunken); }
 :focus-visible { outline: 3px solid #ffe600; outline-offset: 2px; box-shadow: 0 0 0 6px #000; }
 
@@ -46,12 +46,12 @@ button:active, .button:active, button[aria-pressed="true"] { box-shadow: var(--s
 [data-light="RESTORING"] .theatre-sign b { color: #ffd23e; }
 [data-light="OUT-OF-SERVICE"] .theatre-sign b { color: #ff9d3b; }
 .floor { container-type: inline-size; height: 104px; }
-.pacing { width: 64px; height: 104px; position: relative; animation: pace 18s linear infinite; }
+.pacing { --stride: calc(100cqw - 64px); width: 64px; height: 104px; position: relative; animation: pace 18s linear infinite; }
 .pacing .pixels { position: absolute; bottom: 0; width: 64px; }
 .step-a { animation: step .9s steps(1) infinite; }
 .step-b { animation: step .9s steps(1) infinite -.45s; }
 @keyframes step { 0%, 100% { visibility: visible; } 50% { visibility: hidden; } }
-@keyframes pace { 0%, 100% { transform: none; } 48% { transform: translateX(calc(100cqw - 64px)); } 50% { transform: translateX(calc(100cqw - 64px)) scaleX(-1); } 98% { transform: scaleX(-1); } }
+@keyframes pace { 0%, 100% { transform: none; } 48% { transform: translateX(var(--stride)); } 50% { transform: translateX(var(--stride)) scaleX(-1); } 98% { transform: scaleX(-1); } }
 .round { align-self: center; margin-bottom: 10px; max-width: 230px; font-weight: bold; background: #fff; padding: 8px 12px; border: 2px solid #111; }
 
 /* Beds */
@@ -179,19 +179,45 @@ footer .led { font-size: 24px; vertical-align: middle; }
   .handover .window-body { max-height: 520px; }
   .bed .note { min-height: 0; }
 }
+/* Phones: the patients have to be on the first screen */
 @media (max-width: 620px) {
   body { font-size: 16px; }
-  main { padding-inline: 10px; gap: 16px; }
-  .sign { padding: 14px; gap: 14px; }
-  .tree { width: 38px; }
-  .rehearsal { padding-inline: 14px; }
-  .operation ol, .diagram ol { grid-template-columns: minmax(0, 1fr); }
-  .corridor { grid-template-columns: auto minmax(0, 1fr); padding-inline: 12px; gap: 12px; }
-  .floor { grid-row: 2; grid-column: 1 / -1; }
-  .theatre-sign { min-width: 150px; }
-  .round { font-size: 15px; justify-self: end; }
-  .taskbar { gap: 4px; padding-inline: 4px; overflow-x: auto; }
-  .taskbar :is(a, button) { padding: 0 8px; font-size: 13px; flex: none; }
+  .ward::before { height: 24px; background-size: auto 200px; border-bottom-width: 3px; }
+  main { padding: 10px 10px 24px; gap: 14px; }
+  .window { box-shadow: var(--bevel), 3px 3px 0 rgb(0 0 0 / .45); }
+  .window-body { padding: 12px; }
+  .bed-actions :is(button, .button) { flex: 1 1 100%; }
+
+  .sign { padding: 10px 12px; gap: 12px; }
+  .sign h1 { font-size: clamp(20px, 6vw, 30px); }
+  .sign p { font-size: 15px; line-height: 1.4; margin-top: 4px; }
+  .tree { width: 34px; }
+  .corridor { grid-template-columns: auto minmax(0, 1fr); padding: 6px 0 0 12px; gap: 0 12px; }
+  .theatre-sign { min-width: 140px; margin-bottom: 6px; padding: 3px 10px; font-size: 15px; }
+  .theatre-sign b { font-size: 20px; }
+  .floor, .pacing { height: 73px; }
+  .pacing, .pacing .pixels { width: 45px; }
+  .pacing { --stride: calc(100cqw - 45px); }
+  .round { grid-column: 1 / -1; justify-self: stretch; max-width: none; margin: 0 0 0 -12px; padding: 6px 12px; border-width: 2px 0 0; font-size: 15px; }
+  .rehearsal { padding: 6px 12px; font-size: 15px; line-height: 1.4; }
+
+  .ecg svg, .ecg-sweep { height: 68px; }
+  /* Before and after sit side by side, and the verdict gets the full width */
+  .operation ol { gap: 10px; }
+  .operation ol > li { padding: 12px; }
+  .operation ol > li:nth-child(n + 3) { grid-column: 1 / -1; }
+  .diagram ol { grid-template-columns: minmax(0, 1fr); }
+  /* A box that scrolls inside a page that scrolls catches thumbs */
+  .handover .window-body { max-height: none; }
+  .chat-log { height: 230px; }
+  .big-red { width: 150px; }
+  .bleep p { min-height: 2.8em; }
+
+  .taskbar { gap: 4px; padding-inline: 4px; }
+  .taskbar :is(a, button) { flex: 1 1 auto; justify-content: center; padding: 0 5px; font-size: 13px; }
+  .taskbar button { flex: 0 0 44px; }
+  .taskbar button::before { content: ""; width: 14px; height: 16px; border: solid var(--ink); border-width: 0 5px; }
+  .taskbar button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* Calm: by request, or because the device already asked */
