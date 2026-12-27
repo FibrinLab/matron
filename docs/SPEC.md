@@ -655,6 +655,10 @@ A button that makes a real GitHub call from Reception through the gateway. The g
 - No NHS, CQC or other real branding, and no real staff badge designs
 - One plain line saying this is a joke about software and not a medical service
 
+### The help file
+
+`/docs`, linked from the sign and the footer. It says what she does all night, how she proves a reversal, how she scores, what she isn't allowed to do, how to run her, what isn't real yet, and who built her. The harm and recovery stay first on the landing page. The points in the score table come from the code. "What's real, and what isn't yet" changes when the first real round has run, and the marked gap in "Who built her" is filled before the board goes public.
+
 ### Matron's character
 
 **Voice:** brisk, dry, disappointed, secretly fond of you. Short sentences. British.

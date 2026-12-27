@@ -47,7 +47,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
               St Spr<i>i</i>te&apos;s General Hospital
             </h1>
             <p>
-              <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients.
+              <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients. <a href="/docs">How she works</a>
             </p>
           </div>
         </div>
@@ -106,6 +106,9 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         </p>
         <p>
           This is a joke about software. It isn&apos;t a medical service, and {harmReport(board)}
+        </p>
+        <p>
+          Built by <a href="/docs#author">Dr Akanimoh Osutuk</a>. <a href="/docs">Read how she works</a>.
         </p>
         <p>Best viewed in Internet Explorer 6 at 800 × 600. Last inspected 1998. The inspector has not been seen since.</p>
       </footer>

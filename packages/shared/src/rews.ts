@@ -50,7 +50,7 @@ export type Rews =
 
 export type CompleteRews = Extract<Rews, { complete: true }>;
 
-const POINTS: Record<Finding, number> = {
+export const POINTS: Record<Finding, number> = {
   "main-build-failing": 3,
   "critical-issue": 3,
   "repeated-failures": 2,
