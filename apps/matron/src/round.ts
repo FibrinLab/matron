@@ -41,6 +41,7 @@ export async function runRound(ward: Ward, patients: WardPatient[], options: Rou
     const newNight = memory.round(roundId) === null;
     memory.openRound(roundId, ward.now());
     ward.log(`Round ${roundId}`);
+    await ward.board.changed();
     // A theatre closed on an earlier night gets one chance to prove itself. One closed tonight stays closed.
     const { name } = ward.theatre.host;
     if (newNight && memory.theatreFault(name) && (await cleanTheatre(ward))) memory.reopenTheatre(name);
@@ -71,6 +72,7 @@ async function walkTheWard(
       "Check the connector's path rules. I won't treat anyone until this passes.",
     ]);
     memory.closeRound(roundId, "stopped", ward.now());
+    await ward.board.changed();
     return { status: "stopped", roundId, reason };
   }
 
@@ -83,6 +85,7 @@ async function walkTheWard(
     const rews = scoreRews(raw, { dormant: patient.status === "dormant" });
     memory.saveObservation(roundId, patient.id, ward.now(), raw, rews);
     ward.log(`Bed ${patient.bed}: ${rews.complete ? `REWS ${rews.total}, ${rews.status}` : `obs overdue (${rews.missing.join(", ")})`}`);
+    await ward.board.changed();
   }
 
   // Who needs treating, and who gets a bleep instead
@@ -152,10 +155,11 @@ async function walkTheWard(
     patients: await Promise.all(patients.map((patient) => gatherFacts(ward, patient, roundId, bleeps, notTreated))),
     theatreFault: memory.theatreFault(ward.theatre.host.name),
   };
-  const { text, tokens } = await writeHandover(facts, options.voice);
+  const { text, entries, tokens } = await writeHandover(facts, options.voice);
   memory.addTokens(roundId, tokens);
-  memory.saveHandover(roundId, facts, text);
+  memory.saveHandover(roundId, facts, entries, text);
   memory.closeRound(roundId, "finished", ward.now());
+  await ward.board.changed();
   return { status: "finished", roundId, handover: text };
 }
 

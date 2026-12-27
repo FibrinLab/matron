@@ -9,6 +9,8 @@ export interface ObservedRepo {
 
 const DEPENDENCY_BOTS = ["dependabot[bot]", "renovate[bot]"];
 const FAILED = ["failure", "timed_out", "startup_failure"];
+/** How many builds the ECG shows. */
+const HISTORY = 12;
 const IGNORED = ["cancelled", "skipped"];
 
 /** Takes a full set. Anything GitHub won't answer is "overdue", and never quietly fine. */
@@ -50,5 +52,6 @@ function readCi(runs: WorkflowRun[], workflow: string, now: number): CiObservati
   return {
     latest: failed(counted[0]!) ? "failed" : "passed",
     failedRuns7d: counted.filter((run) => failed(run) && now - run.createdAt <= 7 * DAY_MS).length,
+    history: counted.slice(0, HISTORY).reverse().map((run) => (failed(run) ? "failed" : "passed")),
   };
 }

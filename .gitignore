@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+.next/
+next-env.d.ts
+.reception/
 
 # Local ward state
 .ward/

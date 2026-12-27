@@ -5,6 +5,8 @@ export interface CiObservation {
   latest: "passed" | "failed";
   /** Failed default-branch runs in the last 7 days. */
   failedRuns7d: number;
+  /** The last few results, oldest first, for the ECG. Not scored. */
+  history: ("passed" | "failed")[];
 }
 
 /** Raw values for one patient. `overdue` means GitHub couldn't be asked. */

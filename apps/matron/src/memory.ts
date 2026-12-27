@@ -1,4 +1,5 @@
 // Ward memory: SQLite on Matron's own disk (spec section 10).
+import type { HandoverEntry } from "./handover.ts";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { type Baseline, DAY_MS, type Observations, type Rews, type SuiteRun, type Verdict } from "@matron/shared";
 
@@ -81,6 +82,7 @@ const MIGRATIONS = [
     heartbeat_at INTEGER NOT NULL
   ) STRICT;
   `,
+  "ALTER TABLE handovers ADD COLUMN entries TEXT NOT NULL DEFAULT '[]';",
 ];
 
 export const LOCK_TIMEOUT_MS = 5 * 60_000;
@@ -268,6 +270,12 @@ export class Memory {
     return row ? { takenAt: row.taken_at as number, raw: parse(row.raw), rews: parse(row.rews) } : null;
   }
 
+  /** The newest set for a patient, from any round. */
+  latestObservation(patientId: number): { roundId: string; takenAt: number; raw: Observations; rews: Rews } | null {
+    const row = this.#one("SELECT * FROM observations WHERE patient_id = ? ORDER BY taken_at DESC LIMIT 1", patientId);
+    return row ? { roundId: row.round_id as string, takenAt: row.taken_at as number, raw: parse(row.raw), rews: parse(row.rews) } : null;
+  }
+
   /** The last score with nothing missing, from any round but this one. */
   lastCompleteScore(patientId: number, exceptRoundId: string): { total: number; takenAt: number } | null {
     const row = this.#one(
@@ -411,19 +419,25 @@ export class Memory {
 
   // Handovers
 
-  saveHandover(roundId: string, facts: unknown, text: string): void {
+  saveHandover(roundId: string, facts: unknown, entries: HandoverEntry[], text: string): void {
     this.#run(
-      `INSERT INTO handovers (round_id, facts, text) VALUES (?, ?, ?)
-       ON CONFLICT (round_id) DO UPDATE SET facts = excluded.facts, text = excluded.text`,
+      `INSERT INTO handovers (round_id, facts, entries, text) VALUES (?, ?, ?, ?)
+       ON CONFLICT (round_id) DO UPDATE SET facts = excluded.facts, entries = excluded.entries, text = excluded.text`,
       roundId,
       JSON.stringify(facts),
+      JSON.stringify(entries),
       text,
     );
   }
 
-  handover(roundId: string): { facts: unknown; text: string } | null {
-    const row = this.#one("SELECT facts, text FROM handovers WHERE round_id = ?", roundId);
-    return row ? { facts: parse(row.facts), text: row.text as string } : null;
+  handover(roundId: string): { entries: HandoverEntry[]; text: string } | null {
+    const row = this.#one("SELECT entries, text FROM handovers WHERE round_id = ?", roundId);
+    return row ? { entries: parse(row.entries), text: row.text as string } : null;
+  }
+
+  latestHandover(): { roundId: string; entries: HandoverEntry[] } | null {
+    const row = this.#one("SELECT h.round_id, h.entries FROM handovers h JOIN rounds r ON r.id = h.round_id ORDER BY r.started_at DESC, r.rowid DESC LIMIT 1");
+    return row ? { roundId: row.round_id as string, entries: parse(row.entries) } : null;
   }
 
   // Theatres

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LocalTheatreHost, TheatreClient } from "@matron/theatre";
+import { BoardFeed } from "../board-feed.ts";
 import { GitHub } from "../github.ts";
 import { Memory } from "../memory.ts";
 import { DEFAULT_LIMITS, type Ward, type WardPatient } from "../ward.ts";
@@ -26,12 +27,14 @@ export async function openTestWard(start = Date.parse("2026-12-29T03:00:00Z")) {
   const planner = new ScriptedPlanner(DEMO_SCRIPT("ward"));
   const log: string[] = [];
   const gateway = behindGateway(repos, fake.fetch);
+  const board = new BoardFeed();
   const ward: Ward = {
     memory,
     github: new GitHub({ baseUrl: GATEWAY, fetch: gateway, retryMs: 1 }),
     planner,
     theatre: new TheatreClient(host, 20),
     limits: { ...DEFAULT_LIMITS, testMs: 20_000, restoreMs: 10_000 },
+    board,
     now,
     log: (line) => log.push(line),
   };

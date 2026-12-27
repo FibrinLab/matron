@@ -50,7 +50,18 @@ const FINDINGS: Record<Finding, string> = {
   "no-signs-of-life": "no signs of life for a month",
 };
 
-export function stockRemark({ operation, status, monitored }: PatientFacts): string {
+/** One patient's part of the handover, kept apart so the board can leave out private patients. */
+export interface HandoverEntry {
+  bed: number;
+  lines: { heading: string; text: string }[];
+  remark: string;
+}
+
+export function stockRemark({
+  operation,
+  status,
+  monitored,
+}: Pick<PatientFacts, "status" | "monitored"> & { operation: Pick<NonNullable<PatientFacts["operation"]>, "outcome" | "provedReversal"> | null }): string {
   switch (operation?.outcome) {
     case "RECOVERED":
       return "Sitting up and taking fluids. Do try to look after this one.";
@@ -74,8 +85,9 @@ export function stockRemark({ operation, status, monitored }: PatientFacts): str
 export const isSafeRemark = (text: string): boolean =>
   text.trim() !== "" && text.length <= 200 && !/[\d@<>\n]|https?:|www\.|\w\.(com|dev|io|org|net)\b/i.test(text);
 
-export async function writeHandover(facts: HandoverFacts, voice: Voice | null): Promise<{ text: string; tokens: number }> {
+export async function writeHandover(facts: HandoverFacts, voice: Voice | null): Promise<{ text: string; entries: HandoverEntry[]; tokens: number }> {
   let tokens = 0;
+  const entries: HandoverEntry[] = [];
   const lines = [`# Handover, ${facts.roundId}`];
   if (facts.theatreFault) lines.push(`**Theatre is out of service.** ${oneLine(facts.theatreFault)}`);
   const quiet: string[] = [];
@@ -86,19 +98,21 @@ export async function writeHandover(facts: HandoverFacts, voice: Voice | null): 
       quiet.push(`Bed ${patient.bed}, ${patient.repo}: stable, REWS ${patient.total}.`);
       continue;
     }
+    const rows = sbar(patient);
     let remark = stockRemark(patient);
     if (voice) {
       const said = await voice.remark(patient).catch(() => null);
       tokens += said?.tokens ?? 0;
       if (said && isSafeRemark(said.text)) remark = said.text.trim();
     }
-    lines.push(`## Bed ${patient.bed}: ${patient.repo}`, sbar(patient), `> ${remark}`);
+    lines.push(`## Bed ${patient.bed}: ${patient.repo}`, rows.map(({ heading, text }) => `- **${heading}:** ${text}`).join("\n"), `> ${remark}`);
+    entries.push({ bed: patient.bed, lines: rows, remark });
   }
   if (quiet.length > 0) lines.push("## Nothing to report", quiet.map((line) => `- ${line}`).join("\n"));
-  return { text: `${lines.join("\n\n")}\n`, tokens };
+  return { text: `${lines.join("\n\n")}\n`, entries, tokens };
 }
 
-function sbar(patient: PatientFacts): string {
+function sbar(patient: PatientFacts): HandoverEntry["lines"] {
   const { operation } = patient;
   const rows: [string, string[]][] = [
     ["Situation", [situation(patient)]],
@@ -109,8 +123,7 @@ function sbar(patient: PatientFacts): string {
   if (operation?.flaky.length) rows[2]![1].push(`Flaky tests, left out: ${operation.flaky.map(oneLine).join(", ")}.`);
   return rows
     .filter(([, sentences]) => sentences.length > 0)
-    .map(([name, sentences]) => `- **${name}:** ${sentences.join(" ")}`)
-    .join("\n");
+    .map(([heading, sentences]) => ({ heading, text: sentences.join(" ") }));
 }
 
 function situation({ status, total, trend, findings, monitored, lastKnown }: PatientFacts): string {

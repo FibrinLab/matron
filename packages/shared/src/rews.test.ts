@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { type Observations, scoreRews, statusFor, trend } from "./rews.ts";
 
 const well: Observations = {
-  ci: { latest: "passed", failedRuns7d: 0 },
+  ci: { latest: "passed", failedRuns7d: 0, history: [] },
   oldestCriticalIssueHours: null,
   oldestDependencyPrDays: null,
   stalestPrDays: null,
@@ -20,10 +20,10 @@ describe("REWS scoring", () => {
   test("a healthy repo scores 0", () => assert.equal(total({}), 0));
 
   const rows: [string, Partial<Observations>, number][] = [
-    ["main build failing", { ci: { latest: "failed", failedRuns7d: 1 } }, 3],
-    ["2 failures in 7 days", { ci: { latest: "passed", failedRuns7d: 2 } }, 0],
-    ["3 failures in 7 days", { ci: { latest: "passed", failedRuns7d: 3 } }, 2],
-    ["failing now and 3 failures", { ci: { latest: "failed", failedRuns7d: 3 } }, 5],
+    ["main build failing", { ci: { latest: "failed", failedRuns7d: 1, history: [] } }, 3],
+    ["2 failures in 7 days", { ci: { latest: "passed", failedRuns7d: 2, history: [] } }, 0],
+    ["3 failures in 7 days", { ci: { latest: "passed", failedRuns7d: 3, history: [] } }, 2],
+    ["failing now and 3 failures", { ci: { latest: "failed", failedRuns7d: 3, history: [] } }, 5],
     ["critical issue at 24 hours", { oldestCriticalIssueHours: 24 }, 0],
     ["critical issue past 24 hours", { oldestCriticalIssueHours: 24.01 }, 3],
     ["dependency PR at 14 days", { oldestDependencyPrDays: 14 }, 0],
@@ -39,7 +39,7 @@ describe("REWS scoring", () => {
 
   test("everything at once scores the maximum of 11", () => {
     const score = total({
-      ci: { latest: "failed", failedRuns7d: 9 },
+      ci: { latest: "failed", failedRuns7d: 9, history: [] },
       oldestCriticalIssueHours: 100,
       oldestDependencyPrDays: 100,
       stalestPrDays: 100,
@@ -67,7 +67,7 @@ describe("status", () => {
   }
 
   test("a single red is deteriorating, although 3 without one is only unwell", () => {
-    const rews = scoreRews({ ...well, ci: { latest: "failed", failedRuns7d: 1 } });
+    const rews = scoreRews({ ...well, ci: { latest: "failed", failedRuns7d: 1, history: [] } });
     assert.ok(rews.complete);
     assert.deepEqual([rews.total, rews.red, rews.status], [3, true, "deteriorating"]);
   });
@@ -75,7 +75,7 @@ describe("status", () => {
 
 describe("missing observations", () => {
   test("an overdue observation gives no score at all, and says what is missing", () => {
-    const rews = scoreRews({ ...well, ci: { latest: "failed", failedRuns7d: 3 }, stalestPrDays: "overdue" });
+    const rews = scoreRews({ ...well, ci: { latest: "failed", failedRuns7d: 3, history: [] }, stalestPrDays: "overdue" });
     assert.deepEqual(rews, { complete: false, missing: ["stalestPrDays"] });
   });
 

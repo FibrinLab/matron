@@ -1,4 +1,5 @@
 import type { TheatreClient } from "@matron/theatre";
+import type { BoardFeed } from "./board-feed.ts";
 import type { GitHub } from "./github.ts";
 import type { Memory, Patient } from "./memory.ts";
 import type { Planner } from "./planning.ts";
@@ -40,6 +41,7 @@ export interface Ward {
   planner: Planner;
   theatre: TheatreClient;
   limits: Limits;
+  board: BoardFeed;
   now: () => number;
   log: (line: string) => void;
 }

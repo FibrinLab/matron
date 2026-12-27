@@ -12,7 +12,7 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 const now = Date.parse("2026-12-29T03:00:00Z");
 const pudding = { repo: "ward/pudding", bed: 2, status: "active", public: true } as const;
 const well: Observations = {
-  ci: { latest: "passed", failedRuns7d: 0 },
+  ci: { latest: "passed", failedRuns7d: 0, history: [] },
   oldestCriticalIssueHours: null,
   oldestDependencyPrDays: null,
   stalestPrDays: null,
@@ -81,7 +81,7 @@ test("fresh rounds are numbered from 2", () => {
 
 test("the last complete score skips rounds where something was missing", () => {
   const patient = memory.savePatient(pudding);
-  const sick: Observations = { ...well, ci: { latest: "failed", failedRuns7d: 3 } };
+  const sick: Observations = { ...well, ci: { latest: "failed", failedRuns7d: 3, history: [] } };
   const overdue: Observations = { ...well, ci: "overdue" };
   for (const [day, obs] of [sick, overdue, well].entries()) {
     const id = `r${day}`;

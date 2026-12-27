@@ -100,7 +100,7 @@ describe("who gets treated", () => {
   test("a failed GitHub call means obs overdue, with the last score, and no operation", async () => {
     cure(3);
     t.ward.memory.openRound("earlier", t.ward.now() - DAY);
-    const obs = { ci: { latest: "failed" as const, failedRuns7d: 3 }, oldestCriticalIssueHours: null, oldestDependencyPrDays: null, stalestPrDays: null, daysSinceCommit: 0 };
+    const obs = { ci: { latest: "failed" as const, failedRuns7d: 3, history: [] }, oldestCriticalIssueHours: null, oldestDependencyPrDays: null, stalestPrDays: null, daysSinceCommit: 0 };
     t.ward.memory.saveObservation("earlier", t.patients[1]!.id, t.ward.now() - DAY, obs, {
       complete: true, total: 5, red: true, status: "deteriorating", findings: ["main-build-failing"], monitored: true,
     });

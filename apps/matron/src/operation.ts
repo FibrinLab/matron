@@ -44,6 +44,7 @@ export async function operate(ward: Ward, patient: WardPatient, roundId: string,
   const id = `${roundId}-bed-${patient.bed}-${randomUUID().slice(0, 6)}`;
   memory.admit({ id, roundId, patientId: patient.id, commit: referral.commit.sha, admittedAt: now });
   ward.log(`Bed ${patient.bed}: admitted to ${theatre.host.name}`);
+  await ward.board.changed();
 
   const operation: Case = { ...referral, patient, roundId, id, deadline: now + ward.limits.admissionMs };
   try {
@@ -63,12 +64,14 @@ export async function operate(ward: Ward, patient: WardPatient, roundId: string,
     const sent = await bleepOutcome(ward, patient, admission);
     if (sent) memory.setLink(id, sent.url);
   }
+  await ward.board.changed();
   return memory.admission(roundId, patient.id)!;
 }
 
 /** Puts theatre back to its empty state. If that can't be done, theatre is closed. */
 export async function cleanTheatre(ward: Ward): Promise<boolean> {
   const { theatre, memory, limits } = ward;
+  await ward.board.restoring(true);
   try {
     const before = await theatre.health().catch(() => null);
     await theatre.host.restore("clean");
@@ -78,6 +81,8 @@ export async function cleanTheatre(ward: Ward): Promise<boolean> {
   } catch (error) {
     memory.closeTheatre(theatre.host.name, `Theatre couldn't be cleaned: ${(error as Error).message}`);
     return false;
+  } finally {
+    await ward.board.restoring(false);
   }
 }
 
@@ -99,6 +104,7 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
     return { outcome: "NOT_REPRODUCED", reason: `The failure doesn't happen in theatre.${flaky}` };
   }
   ward.log(`Bed ${patient.bed}: baseline taken, ${failures.length} failing, signature ${signature}`);
+  await ward.board.changed();
 
   const waiting = await openMatronPull(ward, patient, signature);
   if (waiting) {
@@ -145,6 +151,7 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
     const plan = await ward.planner.plan(request);
     memory.addTokens(operation.roundId, plan.tokens);
     memory.setState(id, "DIAGNOSED");
+    await ward.board.changed();
 
     if (plan.decision === "refer") {
       record({ diagnosis: plan.diagnosis, note: "Claude referred this to a person" });
@@ -174,6 +181,7 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
     memory.setState(id, "TREATED");
     applied++;
     ward.log(`Bed ${patient.bed}: attempt ${attempt} going in`);
+    await ward.board.changed();
     let after: SuiteRun;
     try {
       const runs = await theatre.run({ kind: "treat", files: patch.files, testTimeoutMs: limits.testMs }, deadline - ward.now());
@@ -228,6 +236,7 @@ async function reverse(ward: Ward, { id, patient }: Case, baseline: Baseline, so
     testsMatch: false,
   };
   let trouble = "";
+  await ward.board.restoring(true);
   try {
     evidence.oldProcessId = (await theatre.health()).processId;
     await theatre.host.restore("baseline");
@@ -244,6 +253,7 @@ async function reverse(ward: Ward, { id, patient }: Case, baseline: Baseline, so
     trouble = ` ${(error as Error).message}`;
   }
   memory.setEvidence(id, evidence);
+  await ward.board.restoring(false);
 
   const failed = [
     !evidence.restarted && "theatre didn't restart",

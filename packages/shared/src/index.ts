@@ -8,3 +8,4 @@ export * from "./diff.ts";
 export * from "./patch.ts";
 export * from "./theatre-protocol.ts";
 export * from "./gateway-policy.ts";
+export * from "./snapshot.ts";

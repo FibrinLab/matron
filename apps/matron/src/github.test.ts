@@ -105,7 +105,7 @@ describe("observations", () => {
 
   test("a healthy repo", async () => {
     assert.deepEqual(await take(), {
-      ci: { latest: "passed", failedRuns7d: 0 },
+      ci: { latest: "passed", failedRuns7d: 0, history: ["passed"] },
       oldestCriticalIssueHours: null,
       oldestDependencyPrDays: null,
       stalestPrDays: null,
@@ -128,7 +128,11 @@ describe("observations", () => {
       run("failure", 6.9),
       run("failure", 7.1),
     ];
-    assert.deepEqual((await take()).ci, { latest: "failed", failedRuns7d: 3 });
+    assert.deepEqual((await take()).ci, {
+      latest: "failed",
+      failedRuns7d: 3,
+      history: ["failed", "failed", "failed", "failed"],
+    });
   });
 
   test("no runs of the workflow means not monitored", async () => {
