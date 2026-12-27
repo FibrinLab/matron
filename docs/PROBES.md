@@ -1,6 +1,6 @@
 # Platform probes
 
-What Sprites 2 really does, measured on 27 December 2026 with two throwaway Sprites. The questions are in [section 17 of the spec](SPEC.md#17-platform-facts-and-probes).
+What Sprites 2 really does, measured on 27 December 2026 with two throwaway Sprites. The questions are in [section 17 of the spec](SPEC.md#17-confirmed-facts-and-open-probes).
 
 | # | Question | Answer |
 |---|---|---|

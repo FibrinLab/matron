@@ -8,7 +8,7 @@
   "patients": [
     {
       "bed": 1,
-      "repo": "st-sprites-general/patient-tinsel",
+      "repo": "Open-Nucleus/patient-tinsel",
       "defaultBranch": "main",
       "ciWorkflow": ".github/workflows/ci.yml",
       "status": "active",
@@ -16,7 +16,7 @@
     },
     {
       "bed": 2,
-      "repo": "st-sprites-general/patient-pudding",
+      "repo": "Open-Nucleus/patient-pudding",
       "defaultBranch": "main",
       "ciWorkflow": ".github/workflows/ci.yml",
       "status": "active",
@@ -24,7 +24,7 @@
     },
     {
       "bed": 3,
-      "repo": "st-sprites-general/patient-sprout",
+      "repo": "Open-Nucleus/patient-sprout",
       "defaultBranch": "main",
       "ciWorkflow": ".github/workflows/ci.yml",
       "status": "active",
