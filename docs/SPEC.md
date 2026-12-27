@@ -700,8 +700,9 @@ If a public repo of yours has a genuine failing `node:test` build, add it as Bed
 ## 15. Stack and configuration
 
 - TypeScript in strict mode, Node 24, npm workspaces.
-- Each service is bundled into **one file** with esbuild. Deploying means copying a file, so Matron and Reception never need internet access to install anything.
-- Runtime dependencies: `@anthropic-ai/sdk` and `zod`. Tests use `node:test`, the database uses `node:sqlite`, and the board is plain HTML, CSS and JavaScript.
+- Matron, theatre and the intake are each bundled into **one file** with esbuild. The public site is a Next.js app built as a self-contained server. Deploying means copying files, so Matron and Reception never need internet access to install anything.
+- Runtime dependencies: `@anthropic-ai/sdk` and `zod`, plus Next.js and React for the public site only. Tests use `node:test`, and the database uses `node:sqlite`.
+- Reception's settings: `RECEPTION_DATA` (folder), `CLAUDE_GATEWAY_URL` and `GITHUB_GATEWAY_URL` (connector gateway addresses), `VISITOR_ADDRESS_HEADER` (probe P9), and `HIDDEN_NAMES` (words the drug cupboard must never show). None is a key.
 
 ```text
 matron/
