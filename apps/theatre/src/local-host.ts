@@ -19,12 +19,12 @@ export class LocalTheatreHost implements TheatreHost {
   #process: ChildProcess | null = null;
   #port = 0;
 
-  /** `env` adds to theatre's settings, so the tests can switch the sandbox on. */
-  constructor(name: string, dir: string, env: Record<string, string> = {}) {
+  /** `env` adds to theatre's settings, so the tests can switch the sandbox on. `entry` is theatre's program, for when it has been bundled. */
+  constructor(name: string, dir: string, env: Record<string, string> = {}, entry = fileURLToPath(new URL("./main.ts", import.meta.url))) {
     this.name = name;
     this.#disk = join(dir, "disk");
     this.#checkpoints = join(dir, "checkpoints");
-    this.#entry = fileURLToPath(new URL("./main.ts", import.meta.url));
+    this.#entry = entry;
     this.#env = env;
   }
 
@@ -73,6 +73,10 @@ export class LocalTheatreHost implements TheatreHost {
       stdio: ["ignore", "pipe", "inherit"],
     });
     this.#process = child;
+    // Ctrl+C ends this program without waiting for anyone, and theatre mustn't be left running.
+    const stop = () => child.kill("SIGTERM");
+    process.once("exit", stop);
+    child.once("exit", () => process.off("exit", stop));
     this.#port = await new Promise<number>((resolve, reject) => {
       child.once("error", reject);
       child.once("exit", (code) => reject(new Error(`Theatre stopped while starting, with exit code ${code}`)));

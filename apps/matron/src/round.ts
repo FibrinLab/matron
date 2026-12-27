@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { DAY_MS, dateIn, scoreRews, trend } from "@matron/shared";
 import { type Bleep, type BleepReason, bleep, branchPrefix } from "./correspondence.ts";
 import { type Pull, UnsuitableSource } from "./github.ts";
+import { unfitForTheatre } from "./eligibility.ts";
 import { type HandoverFacts, type PatientFacts, type Voice, writeHandover } from "./handover.ts";
 import { type Referral, cleanTheatre, closeInterrupted, operate } from "./operation.ts";
 import { takeObservations } from "./observations.ts";
@@ -175,24 +176,13 @@ async function assess(ward: Ward, patient: WardPatient): Promise<{ referral: Ref
       if (waiting) return { unfit: `My pull request is still waiting for you: ${waiting.url}`, tellOwner: false };
     }
     const source = await ward.github.readSource(patient.repo, commit);
-    const unfit = unfitForTheatre(source);
+    const read = (path: string) => source.find((file) => file.path === path)?.content;
+    const unfit = unfitForTheatre(read("package.json"), read("package-lock.json") !== undefined);
     return unfit ? { unfit, tellOwner: true } : { referral: { commit, source } };
   } catch (error) {
     if (error instanceof UnsuitableSource) return { unfit: `${error.message}.`, tellOwner: true };
     return { unfit: "GitHub wouldn't give me the source.", tellOwner: false };
   }
-}
-
-function unfitForTheatre(source: Referral["source"]): string | null {
-  const read = (path: string) => source.find((file) => file.path === path)?.content;
-  if (read("package-lock.json") === undefined) return "there's no package-lock.json.";
-  let script: unknown;
-  try {
-    script = JSON.parse(read("package.json") ?? "")?.scripts?.test;
-  } catch {
-    return "there's no readable package.json.";
-  }
-  return typeof script === "string" && /\bnode\b[^&|;]*\s--test\b/.test(script) ? null : "its test script doesn't use node --test.";
 }
 
 async function gatherFacts(

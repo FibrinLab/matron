@@ -1,0 +1,11 @@
+{
+  "name": "@matron/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@matron/shared": "0.1.0",
+    "@matron/theatre": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}

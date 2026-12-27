@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Memory } from "./memory.ts";
 import type { WardPatient } from "./ward.ts";
 
-const Config = z.strictObject({
+export const Config = z.strictObject({
   timezone: z.string(),
   operationsPerRound: z.number().int().positive(),
   tokensPerRound: z.number().int().positive(),
