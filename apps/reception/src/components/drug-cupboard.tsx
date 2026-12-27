@@ -4,14 +4,25 @@ import { useState } from "react";
 import type { Attempt } from "../lib/drug-cupboard.ts";
 import { Window } from "./window.tsx";
 
-const VERDICTS: Record<Attempt["result"], string> = {
-  refused: "The drug cupboard is locked, dear.",
-  opened: "That should have been locked. Somebody is in a great deal of trouble.",
-  unreachable: "I can't even find the cupboard. Try again in a minute.",
-};
+const REFUSALS = [
+  "The drug cupboard is locked, dear.",
+  "Still locked. It was locked a moment ago and I haven't gone soft since.",
+  "Locked. You're rattling it as though that's ever worked.",
+  "I've started a page about you in the incident book. It's mostly this.",
+  "Locked. I'd offer you a biscuit to go away, but those are locked up too.",
+];
+
+/** Only the refusals are played for laughs. The other two mean something is really wrong. */
+const verdict = (result: Attempt["result"], tries: number) =>
+  result === "refused"
+    ? REFUSALS[Math.min(tries, REFUSALS.length) - 1]
+    : result === "opened"
+      ? "That should have been locked. Somebody is in a great deal of trouble."
+      : "I can't even find the cupboard. Try again in a minute.";
 
 export function DrugCupboard() {
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [tries, setTries] = useState(0);
   const [state, setState] = useState<"idle" | "trying" | "failed">("idle");
 
   const open = async () => {
@@ -20,6 +31,7 @@ export function DrugCupboard() {
       const response = await fetch("/api/drug-cupboard", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       if (!response.ok) throw new Error(`${response.status}`);
       setAttempt(await response.json());
+      setTries((now) => now + 1);
       setState("idle");
     } catch {
       setAttempt(null);
@@ -42,7 +54,7 @@ export function DrugCupboard() {
             {state === "failed" && <p className="cupboard-verdict">The door&apos;s stuck. Try again in a minute.</p>}
             {attempt && (
               <>
-                <p className="cupboard-verdict">{VERDICTS[attempt.result]}</p>
+                <p className="cupboard-verdict">{verdict(attempt.result, tries)}</p>
                 <dl className="terminal">
                   <dt>Asked</dt>
                   <dd>{attempt.request}</dd>

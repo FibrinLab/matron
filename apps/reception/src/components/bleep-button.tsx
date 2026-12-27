@@ -9,7 +9,9 @@ const TELLINGS_OFF = [
   "I have a ward full of failing builds and you're playing with the bleep.",
   "Somewhere, a registrar has just spilled their tea because of you.",
   "I'm writing your name down. I don't know your name. I'm writing it down anyway.",
-  "Fine. Keep pressing. I've disconnected it.",
+  "That one went through to the canteen. You've ordered soup.",
+  "The soup's here. Nobody wants it. I hope you're pleased.",
+  "Fine. Keep pressing. I've disconnected it. It's just you and a plastic button now.",
 ];
 
 export function BleepButton() {

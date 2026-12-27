@@ -1,5 +1,6 @@
 // Visiting Hours: who may speak to Matron, how much, and what she says when Claude can't answer.
 import { randomUUID } from "node:crypto";
+import type { BoardSnapshot } from "@matron/shared";
 import { stockReply } from "./stock-replies.ts";
 
 const MINUTE_MS = 60_000;
@@ -40,8 +41,11 @@ export class VisitingHours {
   readonly #answer: Answer | null;
   readonly #daily: DailyCount;
   readonly #now: () => number;
+  readonly #readBoard: () => BoardSnapshot | null;
 
-  constructor({ answer, daily, now = Date.now }: { answer: Answer | null; daily: DailyCount; now?: () => number }) {
+  constructor(options: { answer: Answer | null; daily: DailyCount; now?: () => number; readBoard?: () => BoardSnapshot | null }) {
+    const { answer, daily, now = Date.now, readBoard = () => null } = options;
+    this.#readBoard = readBoard;
     this.#answer = answer;
     this.#daily = daily;
     this.#now = now;
@@ -50,11 +54,11 @@ export class VisitingHours {
   async say(visitorId: string, message: string, fresh: boolean): Promise<Reply> {
     const now = this.#now();
     const visitor = this.#visitor(visitorId, now);
-    if (visitor.waiting) return { text: "One at a time. I'm still answering your last one.", stock: true, over: false };
+    if (visitor.waiting) return { text: "One at a time. I'm still answering your last one, and I'm giving it more thought than you did.", stock: true, over: false };
 
     visitor.sentAt = visitor.sentAt.filter((at) => now - at < LIMITS.visitorWindowMs);
     if (visitor.sentAt.length >= LIMITS.perVisitor) {
-      return { text: "You've had quite enough of my time. Sit down, and try again in ten minutes.", stock: true, over: false };
+      return { text: "You've had quite enough of my time. Sit on the plastic chair and try again in ten minutes. Not that plastic chair.", stock: true, over: false };
     }
     visitor.sentAt.push(now);
 
@@ -63,7 +67,7 @@ export class VisitingHours {
     visitor.waiting = true;
     try {
       const answer = await this.#ask(visitor.lines, now);
-      const text = answer ?? stockReply(message, visitor.lines.length);
+      const text = answer ?? stockReply(message, visitor.lines.length, this.#readBoard());
       visitor.lines.push({ role: "assistant", content: text });
       return { text, stock: answer === null, over: visitor.lines.length >= LIMITS.conversationMessages };
     } finally {

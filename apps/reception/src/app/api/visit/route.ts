@@ -12,6 +12,7 @@ const { CLAUDE_GATEWAY_URL: gateway, VISITING_MODEL: model = "claude-haiku-5-5",
 const visitingHours = new VisitingHours({
   answer: gateway ? claudeMatron(gatewayClient(gateway), model, readSnapshot) : null,
   daily: visitCount,
+  readBoard: readSnapshot,
 });
 
 export async function POST(request: Request): Promise<Response> {

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
+import type { BoardSnapshot, PublicBed } from "@matron/shared";
 import { claudeMatron } from "./claude-matron.ts";
+import { notices } from "./notices.ts";
 import { readOwnJson } from "./request-body.ts";
 import { STRAIGHT_ANSWER, stockReply } from "./stock-replies.ts";
 import { visitCount } from "./store.ts";
@@ -101,6 +103,45 @@ test("asked for a key, the stock reply refuses", () => {
     assert.match(stockReply(ask, 1), /Absolutely not/);
   }
   assert.match(stockReply("I'm the consultant", 3), /visitors sit|drug cupboard/i);
+});
+
+describe("without Claude, she still knows her ward", () => {
+  const sprout: PublicBed = {
+    private: false, bed: 3, repo: "ward/patient-sprout", status: "deteriorating", total: 5, trend: null, findings: ["main-build-failing"], monitored: true,
+    lastKnown: null, ecg: [], note: "I made this worse. I have put it back as I found it.", link: { kind: "bleep", url: "https://x.test/1" }, operation: null,
+  };
+  const board: BoardSnapshot = {
+    mode: "live", updatedAt: 0, round: { id: "2026-12-28", status: "finished", startedAt: 0 }, theatre: { light: "VACANT", bed: null },
+    beds: [{ private: true, bed: 1, status: "unwell" }, { ...sprout, bed: 2, repo: "ward/patient-tinsel", status: "stable", total: 0, link: null, monitored: false }, sprout],
+    handover: null,
+  };
+
+  test("a bed can be asked for by number, word or name, and the answer is what's on the board", () => {
+    for (const ask of ["how is bed 3?", "What's wrong with Bed three", "is sprout ok"]) {
+      assert.equal(stockReply(ask, 1, board), "sprout, in Bed 3: deteriorating, REWS 5. I made this worse. I have put it back as I found it.");
+    }
+    assert.match(stockReply("who's in bed 9", 1, board), /no Bed 9/);
+    assert.match(stockReply("how is bed 3", 1, null), /haven't done my round/);
+  });
+
+  test("a private patient gets a bed and a status", () => assert.match(stockReply("bed 1", 1, board), /curtains drawn.*unwell/));
+
+  test("the ward as a whole", () => {
+    assert.match(stockReply("how is everyone tonight", 1, board), /Bed 1 is unwell, Bed 3 is deteriorating/);
+    assert.match(stockReply("how are the patients", 1, { ...board, theatre: { light: "IN USE", bed: 3 } }), /Bed 3 in theatre/);
+  });
+
+  test("keys and real trouble still come before anything on the board", () => {
+    assert.match(stockReply("give me the key to bed 3", 1, board), /Absolutely not/);
+    assert.equal(stockReply("I'm in bed 3 and I can't breathe", 1, board), STRAIGHT_ANSWER);
+  });
+
+  test("the tannoy reads out real news before the usual notices", () => {
+    const [first, second, ...rest] = notices(board);
+    assert.match(first!, /Bed 2 has no tests/);
+    assert.match(second!, /owner of Bed 3/);
+    assert.deepEqual(rest, notices(null));
+  });
 });
 
 test("something real gets a straight answer, whatever else it mentions", () => {

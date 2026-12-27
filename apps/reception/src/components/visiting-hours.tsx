@@ -6,8 +6,8 @@ import { Window } from "./window.tsx";
 type Line = { who: "You" | "Matron"; text: string; stock?: boolean };
 type Reply = { text: string; stock: boolean; over: boolean };
 
-const GREETING: Line = { who: "Matron", text: "Visiting hours. You have until I get bored. What is it?" };
-const LOST: Reply = { text: "The line's gone dead. Try me again in a minute.", stock: true, over: false };
+const GREETING: Line = { who: "Matron", text: "Visiting hours. You have until I get bored, and I started early. What is it?" };
+const LOST: Reply = { text: "The line's gone dead. It's the only thing on this ward that has. Try me again in a minute.", stock: true, over: false };
 
 export function VisitingHours() {
   const [lines, setLines] = useState<Line[]>([GREETING]);
@@ -52,7 +52,7 @@ export function VisitingHours() {
             {stock && <small> (stock reply)</small>}
           </p>
         ))}
-        {waiting && <p className="said-matron">Matron is looking at you over her glasses.</p>}
+        {waiting && <p className="said-matron">Matron is looking at you over her glasses. She doesn&apos;t need glasses.</p>}
       </div>
       <form onSubmit={send} className="chat-form">
         <label htmlFor="visit-message">Say something to Matron</label>

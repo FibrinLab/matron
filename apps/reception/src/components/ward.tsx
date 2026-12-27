@@ -3,6 +3,7 @@
 import type { BoardSnapshot, PublicBed } from "@matron/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { notices } from "../lib/notices.ts";
 import { Bed, patientName } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
 import { DrugCupboard } from "./drug-cupboard.tsx";
@@ -13,15 +14,6 @@ import { Window } from "./window.tsx";
 
 const LIVE_POLL_MS = 5_000;
 const QUIET_POLL_MS = 60_000;
-
-const NOTICES = [
-  "Visiting hours are whenever Matron says they are",
-  "Would the owner of a small red build please report to Bed 2",
-  "Do not feed the dependencies",
-  "Hand hygiene saves lives. Lockfiles save weekends",
-  "The mince pies in the staff room are for staff",
-  "It has been 0 days since somebody pushed to main",
-];
 
 export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visitor: number }) {
   const board = useBoard(initial);
@@ -85,7 +77,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           </>
         ) : (
           <Window title="Ward closed" id="beds">
-            <p>The ward is being mopped. Matron hasn&apos;t done a round yet.</p>
+            <p>The ward is being mopped. Matron hasn&apos;t done a round yet, and she won&apos;t be hurried by the likes of you.</p>
           </Window>
         )}
 
@@ -101,13 +93,13 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
 
       <footer>
         <div className="notices">
-          <p>{NOTICES.join("  ★  ")}</p>
+          <p>{notices(board).join("  ★  ")}</p>
         </div>
         <p className="counter">
           You are visitor number <span className="led">{String(visitor).padStart(6, "0")}</span>
         </p>
         <p>
-          This is a joke about software. It isn&apos;t a medical service, and no patients were harmed, except Bed 3, who was put back.
+          This is a joke about software. It isn&apos;t a medical service, and {harmReport(board)}
         </p>
         <p>Best viewed in Internet Explorer 6 at 800 × 600. Last inspected 1998. The inspector has not been seen since.</p>
       </footer>
@@ -163,7 +155,7 @@ function Handover({ board }: { board: BoardSnapshot | null }) {
   const handover = board?.handover;
   return (
     <Window title={`HANDOVER.TXT - Notepad`} id="handover" className="handover" scrolls>
-      {!handover && <p>No handover yet. The night is young.</p>}
+      {!handover && <p>No handover yet. The night is young, and so is the registrar.</p>}
       {handover && <p className="handover-date">Round {handover.roundId}</p>}
       {handover?.entries.length === 0 && <p>Nothing to report. I don&apos;t believe it either.</p>}
       {handover?.entries.map((entry) => (
@@ -184,19 +176,28 @@ function Handover({ board }: { board: BoardSnapshot | null }) {
   );
 }
 
+/** The footer's claim that nobody was harmed has to be true. */
+function harmReport(board: BoardSnapshot | null): string {
+  const harmed = board?.beds.filter((bed): bed is PublicBed => !bed.private && harmDone(bed) !== null) ?? [];
+  if (harmed.length === 0) return "no patients were harmed.";
+  const back = harmed.every(({ operation }) => operation?.outcome === "REVERSED" || operation?.outcome === "RECOVERED");
+  const beds = `${harmed.length === 1 ? "Bed" : "Beds"} ${harmed.map(({ bed }) => bed).join(" and ")}`;
+  return `no patients were harmed, except ${beds}, ${back ? `who ${harmed.length === 1 ? "was" : "were"} put back.` : "which we are dealing with."}`;
+}
+
 /** The night in a sentence or two, for somebody who reads nothing else. */
 function summarise({ beds, round }: BoardSnapshot): string {
   const open = beds.filter((bed) => !bed.private);
   const inTheatre = open.find(({ operation }) => operation && !operation.outcome);
-  if (inTheatre) return `Bed ${inTheatre.bed} is in theatre.`;
-  if (round?.status === "running") return "Matron is doing her round.";
+  if (inTheatre) return `Bed ${inTheatre.bed} is in theatre. Try to look concerned.`;
+  if (round?.status === "running") return "Matron is doing her round. Look busy.";
   const recovered = open.filter(({ operation }) => operation?.outcome === "RECOVERED").length;
   const harmed = open.filter((bed) => harmDone(bed) && bed.operation?.outcome === "REVERSED").length;
   const parts = [
     `${beds.length} ${beds.length === 1 ? "patient" : "patients"} seen.`,
     recovered > 0 && `${recovered} treated, and waiting for you to review.`,
     harmed > 0 && `${harmed} made worse, and put back exactly as it was.`,
-    recovered + harmed === 0 && "Nobody needed an operation.",
+    recovered + harmed === 0 && "Nobody needed an operation. She's taking it personally.",
   ];
   return parts.filter(Boolean).join(" ");
 }
