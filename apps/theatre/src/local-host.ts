@@ -15,14 +15,17 @@ export class LocalTheatreHost implements TheatreHost {
   readonly #disk: string;
   readonly #checkpoints: string;
   readonly #entry: string;
+  readonly #env: Record<string, string>;
   #process: ChildProcess | null = null;
   #port = 0;
 
-  constructor(name: string, dir: string, entry = fileURLToPath(new URL("./main.ts", import.meta.url))) {
+  /** `env` adds to theatre's settings, so the tests can switch the sandbox on. */
+  constructor(name: string, dir: string, env: Record<string, string> = {}) {
     this.name = name;
     this.#disk = join(dir, "disk");
     this.#checkpoints = join(dir, "checkpoints");
-    this.#entry = entry;
+    this.#entry = fileURLToPath(new URL("./main.ts", import.meta.url));
+    this.#env = env;
   }
 
   /** Starts theatre on an empty disk and takes the `clean` checkpoint. */
@@ -66,7 +69,7 @@ export class LocalTheatreHost implements TheatreHost {
 
   async #start(): Promise<void> {
     const child = spawn(process.execPath, [this.#entry], {
-      env: { PATH: process.env.PATH ?? "", THEATRE_ROOT: this.#disk, PORT: "0" },
+      env: { PATH: process.env.PATH ?? "", THEATRE_ROOT: this.#disk, PORT: "0", ...this.#env },
       stdio: ["ignore", "pipe", "inherit"],
     });
     this.#process = child;

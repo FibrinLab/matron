@@ -1,9 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SuiteRun, TestResult } from "@matron/shared";
 import { REPORTER_SOURCE } from "./reporter-source.ts";
+import type { Sandbox } from "./sandbox.ts";
 
 const LOG_TAIL_BYTES = 8 * 1024;
 const INSTALL_TIMEOUT_MS = 180_000;
@@ -15,14 +16,15 @@ interface Finished {
   logTail: string;
 }
 
-const running = new Set<ChildProcess>();
+const running = new Map<ChildProcess, Sandbox | null>();
 
 /** Stops whatever is running, along with everything it started. */
 export function killRunning(): void {
-  for (const child of running) killGroup(child);
+  for (const [child, sandbox] of running) killGroup(child, sandbox);
 }
 
-function killGroup(child: ChildProcess): void {
+function killGroup(child: ChildProcess, sandbox: Sandbox | null): void {
+  sandbox?.kill();
   try {
     process.kill(-child.pid!, "SIGKILL");
   } catch {
@@ -30,12 +32,12 @@ function killGroup(child: ChildProcess): void {
   }
 }
 
-function run(command: string, args: string[], cwd: string, env: Record<string, string>, timeoutMs: number): Promise<Finished> {
+function run(command: string, args: string[], cwd: string, env: Record<string, string>, timeoutMs: number, sandbox: Sandbox | null = null): Promise<Finished> {
   return new Promise((resolve, reject) => {
     const started = performance.now();
     // Its own process group, so a timeout also stops anything the tests started.
     const child = spawn(command, args, { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
-    running.add(child);
+    running.set(child, sandbox);
     let tail = Buffer.alloc(0);
     const keep = (chunk: Buffer) => {
       tail = Buffer.concat([tail, chunk]).subarray(-LOG_TAIL_BYTES);
@@ -45,7 +47,7 @@ function run(command: string, args: string[], cwd: string, env: Record<string, s
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      killGroup(child);
+      killGroup(child, sandbox);
     }, timeoutMs);
     const settle = () => {
       clearTimeout(timer);
@@ -56,7 +58,7 @@ function run(command: string, args: string[], cwd: string, env: Record<string, s
       reject(error);
     });
     // Anything the tests left running would otherwise hold the output open for ever.
-    child.once("exit", () => killGroup(child));
+    child.once("exit", () => killGroup(child, sandbox));
     child.once("close", (exitCode) => {
       settle();
       resolve({ exitCode, timedOut, durationMs: Math.round(performance.now() - started), logTail: tail.toString("utf8") });
@@ -89,19 +91,24 @@ export async function install(workspace: string): Promise<void> {
   });
 }
 
-/** Runs the patient's own `npm test`, unchanged, and reads the results from our reporter. */
-export async function runTests(workspace: string, timeoutMs: number): Promise<SuiteRun> {
+/** Runs the patient's own `npm test`, unchanged, and reads the results from our reporter. Local mode has no sandbox. */
+export async function runTests(workspace: string, timeoutMs: number, sandbox: Sandbox | null = null): Promise<SuiteRun> {
   return withScratch(async (scratch) => {
     const reporter = join(scratch, "reporter.mjs");
     const output = join(scratch, "results.jsonl");
     writeFileSync(reporter, REPORTER_SOURCE);
+    // The patient is a different user, and has to be able to write the results.
+    if (sandbox) chmodSync(scratch, 0o777);
+    const seen = (path: string) => (sandbox ? path.replace(scratch, sandbox.scratch) : path);
     const NODE_OPTIONS = [
       "--test-reporter=spec",
       "--test-reporter-destination=stdout",
-      `--test-reporter=${quote(reporter)}`,
-      `--test-reporter-destination=${quote(output)}`,
+      `--test-reporter=${quote(seen(reporter))}`,
+      `--test-reporter-destination=${quote(seen(output))}`,
     ].join(" ");
-    const result = await run("npm", ["test"], workspace, patientEnv(scratch, { NODE_OPTIONS }), timeoutMs);
+    const env = patientEnv(scratch, { NODE_OPTIONS });
+    const [command, args] = sandbox ? sandbox.wrap(workspace, scratch, env, ["npm", "test"]) : ["npm", ["test"]];
+    const result = await run(command, args, workspace, env, timeoutMs, sandbox);
     const { tests, finished } = readResults(output);
     return {
       ran: finished && !result.timedOut && tests.length > 0,

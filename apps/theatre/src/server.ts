@@ -5,6 +5,7 @@ import { type IncomingMessage, type Server, createServer } from "node:http";
 import { join } from "node:path";
 import { AdmissionRequest, type Job, JobRequest, type SuiteRun, type TheatreHealth } from "@matron/shared";
 import { z } from "zod";
+import type { Sandbox } from "./sandbox.ts";
 import { install, runTests } from "./test-runner.ts";
 import { BadRequest, applyFiles, hashSource, writeSource } from "./workspace.ts";
 
@@ -13,7 +14,7 @@ const MAX_BODY_BYTES = 32_000_000;
 type Reply = [status: number, body: unknown];
 
 /** Everything theatre knows lives under `root`, so restoring that folder restores theatre. */
-export function createTheatre(root: string): Server {
+export function createTheatre(root: string, sandbox: Sandbox | null = null): Server {
   const processId = `${process.pid}-${randomUUID().slice(0, 8)}`;
   const workspace = join(root, "workspace");
   const admissionFile = join(root, "admission.json");
@@ -41,14 +42,14 @@ export function createTheatre(root: string): Server {
   const operate = async (request: JobRequest): Promise<SuiteRun[]> => {
     if (request.kind === "baseline") {
       await install(workspace);
-      return [await runTests(workspace, request.testTimeoutMs), await runTests(workspace, request.testTimeoutMs)];
+      return [await runTests(workspace, request.testTimeoutMs, sandbox), await runTests(workspace, request.testTimeoutMs, sandbox)];
     }
     if (request.kind === "treat") {
       // Written first: from here on, only a restore makes this disk clean again.
       writeFileSync(marker, new Date().toISOString(), { flush: true });
       applyFiles(workspace, request.files);
     }
-    return [await runTests(workspace, request.testTimeoutMs)];
+    return [await runTests(workspace, request.testTimeoutMs, sandbox)];
   };
 
   const startJob = (body: unknown): Reply => {
