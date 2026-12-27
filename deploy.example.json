@@ -1,0 +1,8 @@
+{
+  "org": "your-fly-org",
+  "gateways": {
+    "github": null,
+    "claude": null,
+    "visitors": null
+  }
+}
