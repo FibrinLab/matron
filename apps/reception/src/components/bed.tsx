@@ -33,7 +33,7 @@ export function Bed({
 }: { bed: BoardBed; live: boolean; restoring: boolean; onPrint: (bed: number) => void }) {
   if (bed.private) {
     return (
-      <Window title={`Bed ${bed.bed}: private patient`} level={3} className="bed">
+      <Window title={`Bed ${bed.bed}: private patient`} className="bed">
         <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
         <p>The curtains are drawn. That&apos;s all you&apos;re getting.</p>
       </Window>
@@ -47,7 +47,7 @@ export function Bed({
   const harmful = operation?.attempts.find(({ verdict }) => verdict === "worse");
   const mood = operation?.outcome ? OUTCOMES[operation.outcome]! : operation ? "In theatre" : null;
   return (
-    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} level={3} className={`bed ${putting ? "bed-worse" : ""}`} id={`bed-${bed.bed}`}>
+    <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className={`bed ${putting ? "bed-worse" : ""}`} id={`bed-${bed.bed}`}>
       <div className="vitals">
         <div>
           <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
@@ -81,7 +81,7 @@ export function Bed({
       )}
       {(reversed || (operation?.reversal && !operation.outcome)) && operation?.reversal && (
         <div className="evidence">
-          <h4>Proof it was put back</h4>
+          <h3>Proof it was put back</h3>
           <ul>
             {CHECKS.map(([key, label]) => (
               <li key={key} className={operation.reversal![key] ? "yes" : "no"}>

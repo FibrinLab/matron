@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Bed } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
+import { DrugCupboard } from "./drug-cupboard.tsx";
 import { MATRON_A, MATRON_B, Pixels, TREE } from "./pixels.tsx";
 import { VisitingHours } from "./visiting-hours.tsx";
 import { Window } from "./window.tsx";
@@ -43,7 +44,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
       </div>
 
       <main>
-        <Window title="St Sprite's General Hospital - [WARD.EXE]" className="masthead" level={2}>
+        <Window title="St Sprite's General Hospital - [WARD.EXE]" className="masthead" heading={false}>
           <div className="masthead-row">
             <Pixels art={TREE} className="tree" />
             <div>
@@ -98,6 +99,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
             <BleepButton />
           </div>
         </div>
+        <DrugCupboard />
       </main>
 
       <footer>
@@ -114,6 +116,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         <a href="#beds">Beds</a>
         <a href="#handover">Handover</a>
         <a href="#visiting">Visit</a>
+        <a href="#cupboard">Drugs</a>
         <button type="button" id="calm" aria-pressed={calm} onClick={() => setCalm(!calm)}>
           {calm ? "Festive again" : "Calm down"}
         </button>
