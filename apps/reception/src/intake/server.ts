@@ -13,7 +13,7 @@ export function createIntake(save: (snapshot: BoardSnapshot) => void): Server {
     readBody(request).then(
       (body) => {
         const board = BoardSnapshot.safeParse(body);
-        if (!board.success) return reply(400, "That isn't a board");
+        if (!board.success) return reply(400, `That isn't a board: check ${board.error.issues.map(({ path }) => path.join(".") || "the whole thing").join(", ")}`);
         save(board.data);
         reply(204, "");
       },
