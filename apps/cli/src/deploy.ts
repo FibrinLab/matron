@@ -191,6 +191,8 @@ mkdir /srv/theatre/data`;
 
   function deployMatron(cleanCheckpoint: string): void {
     step("Matron");
+    // Uploading into a folder that isn't there yet makes one that belongs to root, and she keeps her memory in this one.
+    inside(MATRON, `sudo mkdir -p ${HOME}/matron; sudo chown -R "$(id -u):$(id -g)" ${HOME}/matron`);
     push(MATRON, `${assetsDir}matron.mjs`, `${HOME}/matron/matron.mjs`);
     push(MATRON, join(dir, "ward.config.json"), `${HOME}/matron/ward.config.json`);
     push(MATRON, `${assetsDir}patients.tgz`, `${HOME}/matron/patients.tgz`);
