@@ -150,7 +150,7 @@ export function Docs() {
               <dt>Theatre</dt>
               <dd>Runs code nobody has any reason to trust. Gets wiped back to its checkpoint.</dd>
               <dt>Reception</dt>
-              <dd>This website. It&apos;s shown a summary and nothing more.</dd>
+              <dd>Answers this website. It&apos;s shown a summary and nothing more.</dd>
             </dl>
             <p>Claude Sonnet 5.6 plans the treatments. Claude Haiku 5.5 does the voice. Everything is written in TypeScript.</p>
           </Topic>

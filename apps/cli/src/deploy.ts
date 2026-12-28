@@ -20,7 +20,7 @@ export interface DeployFlags {
 export const MATRON = "matron";
 export const HOME = "/home/sprite";
 
-export function deploy({ dir, config, deployment: { org, gateways } }: WardFolder, flags: DeployFlags): void {
+export function deploy({ dir, config, deployment: { org, gateways, front } }: WardFolder, flags: DeployFlags): void {
   const THEATRE = config.theatres[0]!;
   const RECEPTION = "reception";
 
@@ -162,6 +162,8 @@ mkdir /srv/theatre/data`;
       DRILL_URL: `http://drills--${MATRON}.sprite.internal`,
       ...(gateways.visitors ? { CLAUDE_GATEWAY_URL: gateways.visitors } : {}),
       ...(gateways.github ? { GITHUB_GATEWAY_URL: gateways.github } : {}),
+      // The pass proves that a request came through Cloudflare, so its word on who's visiting can be trusted.
+      ...(front ? { FRONT_URL: front.url, FRONT_DOOR_HASH: front.passHash, VISITOR_ADDRESS_HEADER: "x-visitor" } : {}),
     };
     register(RECEPTION, "http", 8080, site, [node, `${HOME}/site/apps/reception/server.js`]);
     // Registering the same command doesn't restart it, and there may be new files.
