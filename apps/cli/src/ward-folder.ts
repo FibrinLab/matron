@@ -11,6 +11,8 @@ const Deployment = z.strictObject({
   org: z.string().min(1),
   /** Gateway addresses from `fly sprites connectors list`, or null until the connectors exist. */
   gateways: z.strictObject({ github: z.url().nullable(), claude: z.url().nullable(), visitors: z.url().nullable() }),
+  /** Set by `npm run front:pass` when the public page is on Cloudflare. Reception then answers nobody else. */
+  front: z.strictObject({ url: z.url({ protocol: /^https$/ }), passHash: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
 });
 export type Deployment = z.infer<typeof Deployment>;
 export type Gateways = Deployment["gateways"];

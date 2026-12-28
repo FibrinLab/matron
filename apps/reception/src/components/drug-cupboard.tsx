@@ -44,7 +44,7 @@ export function DrugCupboard() {
       <div className="cupboard-row">
         <div className="cupboard-try">
           <p>
-            Matron&apos;s keys are kept in here. This button makes this web server ask GitHub, through Fly.io&apos;s connector gateway, whose key it
+            Matron&apos;s keys are kept in here. This button makes Reception ask GitHub, through Fly.io&apos;s connector gateway, whose key she
             is holding.
           </p>
           <button type="button" id="cupboard-open" onClick={open} disabled={state === "trying"}>
@@ -87,7 +87,7 @@ function Diagram() {
       <ol>
         <li>
           <b>Reception</b>
-          <span>This web page. Has no GitHub connection and no key.</span>
+          <span>Answers this web page. Has no GitHub connection and no key.</span>
           <em className="refused">Refused at the gateway</em>
         </li>
         <li>

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { newEnough } from "./doctor.ts";
 import { parseRepos, wardConfig } from "./init.ts";
 import { type Inspection, inspectRepo } from "./inspect.ts";
-import { createWard, readWard } from "./ward-folder.ts";
+import { createWard, readWard, saveDeployment } from "./ward-folder.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "matron-cli-"));
 after(() => rmSync(scratch, { recursive: true }));
@@ -100,6 +100,14 @@ describe("deploying", () => {
     for (const sprite of ["matron", "theatre-1", "reception"]) assert.match(stdout, new RegExp(`fly sprites create ${sprite} -o ada-org`));
     assert.doesNotMatch(stdout, /^ {2}(created|granted) /m);
     assert.ok(!existsSync(touched));
+  });
+
+  test("locks Reception to Cloudflare when the page is there", () => {
+    const dir = newWard();
+    const dryRun = () => matron(["deploy", "--dry-run", "--dir", dir]).stdout;
+    assert.doesNotMatch(dryRun(), /FRONT_DOOR_HASH|VISITOR_ADDRESS_HEADER/);
+    saveDeployment(dir, { ...readWard(dir).deployment, front: { url: "https://matron.example.workers.dev", passHash: "a".repeat(64) } });
+    assert.match(dryRun(), /FRONT_DOOR_HASH=a{64} --env VISITOR_ADDRESS_HEADER=x-visitor/);
   });
 
   test("knows which fly is new enough", () => {
