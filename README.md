@@ -38,6 +38,21 @@ npm run deploy
 
 This makes three Sprites, each with a monthly spend limit, and the grants between them. Keys go into connectors in the Fly.io dashboard and never into a file here.
 
+## Put the public page on Cloudflare
+
+Optional. Cloudflare then serves the page and its API from `apps/front`, and Reception answers nobody but Cloudflare. Matron, theatre and Reception stay on Sprites, and so do the connectors.
+
+```sh
+npx wrangler login
+npm run front:deploy                                                 # prints the page's address
+npm run front:pass -- https://matron.<your-subdomain>.workers.dev    # gives Cloudflare a pass, and Reception its hash
+npm run deploy -- --public                                           # Reception's address opens, but only to that pass
+```
+
+Set `RECEPTION_URL` in `apps/front/wrangler.jsonc` to your own Reception first. After that, `npm run front:deploy` is all a change to the page needs. In a pipeline it takes `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` instead of a login.
+
+Cloudflare keeps a copy of the board and the last drill, so looking at the page rarely wakes a Sprite, and the page stays up if one can't be reached. The daily limits on drills and chat are still enforced on the Sprites.
+
 ## Package her
 
 ```sh

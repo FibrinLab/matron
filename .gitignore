@@ -3,6 +3,8 @@ dist/
 release/
 coverage/
 .next/
+.wrangler/
+apps/front/out/
 next-env.d.ts
 .reception/
 

@@ -18,5 +18,5 @@
     "noEmit": true
   },
   "include": ["packages/**/*.ts", "apps/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "apps/reception/src/app", "apps/reception/src/components", "apps/reception/src/proxy.ts", "apps/reception/.next", "apps/reception/next-env.d.ts"]
+  "exclude": ["node_modules", "apps/front", "apps/reception/src/app", "apps/reception/src/components", "apps/reception/src/proxy.ts", "apps/reception/.next", "apps/reception/next-env.d.ts"]
 }
