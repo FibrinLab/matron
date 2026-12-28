@@ -216,6 +216,8 @@ Maximum score: 11.
 - **CI run:** a run of the configured workflow file on the default branch, triggered by anything except a pull request. `failure`, `timed_out` and `startup_failure` count as failed. `cancelled` and `skipped` are ignored.
 - **Trend:** this score against the last complete score. Rising, falling or steady.
 
+**The walk-in clinic** gives any public repo the same score, with the same code (`packages/shared/src/observations.ts`). The visitor's browser reads GitHub itself, without an account, so it uses none of Matron's token, Sprites or Claude credit. Nobody has told her the workflow to read, so she takes the busiest one on the default branch that sounds like a test or a build, and says which it was.
+
 ### Missing observations
 
 A missing value is never scored as zero.
@@ -745,7 +747,7 @@ If a public repo of yours has a genuine failing `node:test` build, add it as Bed
 ```text
 matron/
   apps/
-    matron/       round, observations, planning, decisions, memory, GitHub client
+    matron/       round, planning, decisions, memory, GitHub client
     theatre/      admissions, jobs, sandbox, test reporter
     reception/    board, Visiting Hours, drug cupboard, intake
   packages/

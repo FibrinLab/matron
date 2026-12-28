@@ -9,6 +9,7 @@ import { patientName } from "../lib/scene-model.ts";
 import { useStill } from "./use-still.tsx";
 import { Bed } from "./bed.tsx";
 import { BleepButton } from "./bleep-button.tsx";
+import { Clinic } from "./clinic.tsx";
 import { Drill } from "./drill.tsx";
 import { DrugCupboard } from "./drug-cupboard.tsx";
 import { Hospital } from "./hospital.tsx";
@@ -47,7 +48,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
               St Spr<i>i</i>te&apos;s General Hospital
             </h1>
             <p>
-              <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients. <a href="/docs">How she works</a>
+              <b>Department of Software Emergency Medicine.</b> She runs a ward. Your side projects are the patients. <a href="#clinic">Bring yours in</a>, or read <a href="/docs">how she works</a>.
             </p>
           </div>
         </div>
@@ -97,6 +98,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           <p>Nothing here touches the real patients or GitHub. You choose the treatment, and Matron deals with the consequences.</p>
         </div>
         <Drill />
+        <Clinic />
 
         <div className="pair pair-talk">
           <Handover board={board} />

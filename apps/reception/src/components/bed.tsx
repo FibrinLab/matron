@@ -4,7 +4,7 @@ import { patientName } from "../lib/scene-model.ts";
 import { Ecg } from "./ecg.tsx";
 import { Window } from "./window.tsx";
 
-const FINDINGS: Record<string, string> = {
+export const FINDINGS: Record<string, string> = {
   "main-build-failing": "Main build failing",
   "critical-issue": "Critical issue open for over a day",
   "repeated-failures": "Repeated failures this week",

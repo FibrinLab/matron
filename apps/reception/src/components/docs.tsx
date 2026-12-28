@@ -118,6 +118,10 @@ export function Docs() {
               A score of 4 or more gets her attention. So does any single 3, because one very bad sign shouldn&apos;t be hidden by a good total. That idea comes from
               NEWS2, the early warning score used in the NHS.
             </p>
+            <p>
+              Bring any public repo to the <a href="/#clinic">walk-in clinic</a> and it gets the same score, from the same code. Your browser reads GitHub directly, and
+              nothing is run or changed.
+            </p>
             <p>If GitHub can&apos;t be reached, the board says &ldquo;obs overdue&rdquo;. She never writes down a zero she didn&apos;t measure.</p>
           </Topic>
 

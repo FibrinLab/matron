@@ -21,7 +21,8 @@ const policy = [
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // GitHub is for the walk-in clinic, which the visitor's own browser runs.
+  "connect-src 'self' https://api.github.com",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",

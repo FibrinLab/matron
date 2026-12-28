@@ -1,12 +1,11 @@
 // The night round (spec section 4).
 import { randomUUID } from "node:crypto";
-import { DAY_MS, dateIn, scoreRews, trend } from "@matron/shared";
+import { DAY_MS, dateIn, scoreRews, takeObservations, trend } from "@matron/shared";
 import { type Bleep, type BleepReason, bleep, branchPrefix } from "./correspondence.ts";
 import { type Pull, UnsuitableSource } from "./github.ts";
 import { unfitForTheatre } from "./eligibility.ts";
 import { type HandoverFacts, type PatientFacts, type Voice, writeHandover } from "./handover.ts";
 import { type Referral, cleanTheatre, closeInterrupted, operate } from "./operation.ts";
-import { takeObservations } from "./observations.ts";
 import { gatewayRefusesMerge } from "./safety-check.ts";
 import type { Ward, WardPatient } from "./ward.ts";
 

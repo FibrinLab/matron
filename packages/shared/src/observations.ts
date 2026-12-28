@@ -1,5 +1,21 @@
-import { type CiObservation, DAY_MS, HOUR_MS, type Observations } from "@matron/shared";
-import type { GitHub, WorkflowRun } from "./github.ts";
+import { DAY_MS, HOUR_MS } from "./clock.ts";
+import type { CiObservation, Observations } from "./rews.ts";
+
+export interface WorkflowRun {
+  path: string;
+  event: string;
+  conclusion: string | null;
+  createdAt: number;
+}
+
+/** Whoever reads GitHub: Matron on her round, or a visitor's browser at the walk-in clinic. */
+export interface ObservationSource {
+  /** Newest first. */
+  completedRuns(repo: string, branch: string): Promise<WorkflowRun[]>;
+  openIssues(repo: string): Promise<{ labels: string[]; createdAt: number }[]>;
+  pulls(repo: string, state: "open"): Promise<{ author: string; createdAt: number; updatedAt: number }[]>;
+  headCommit(repo: string, branch: string): Promise<{ committedAt: number }>;
+}
 
 export interface ObservedRepo {
   repo: string;
@@ -14,7 +30,7 @@ const HISTORY = 12;
 const IGNORED = ["cancelled", "skipped"];
 
 /** Takes a full set. Anything GitHub won't answer is "overdue", and never quietly fine. */
-export async function takeObservations(github: GitHub, patient: ObservedRepo, now: number): Promise<Observations> {
+export async function takeObservations(github: ObservationSource, patient: ObservedRepo, now: number): Promise<Observations> {
   const { repo, defaultBranch } = patient;
   const overdue = (): "overdue" => "overdue";
   const [runs, issues, pulls, commit] = await Promise.all([

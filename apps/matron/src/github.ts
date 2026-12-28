@@ -1,6 +1,6 @@
 // The GitHub client. It has no merge, delete or settings function, on purpose.
 import { setTimeout as sleep } from "node:timers/promises";
-import type { FileMode, PatchedFile, RepoFile } from "@matron/shared";
+import type { FileMode, PatchedFile, RepoFile, WorkflowRun } from "@matron/shared";
 import { SOURCE_LIMITS, isBinary } from "@matron/shared";
 
 export class GitHubError extends Error {
@@ -13,13 +13,6 @@ export class GitHubError extends Error {
 
 /** The repo is too big, or has something in it that Matron doesn't handle. */
 export class UnsuitableSource extends Error {}
-
-export interface WorkflowRun {
-  path: string;
-  event: string;
-  conclusion: string | null;
-  createdAt: number;
-}
 
 export interface Issue {
   url: string;

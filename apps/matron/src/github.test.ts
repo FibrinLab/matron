@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
-import { type RepoFile, isAllowedPath, scoreRews } from "@matron/shared";
+import { type RepoFile, isAllowedPath, scoreRews, takeObservations } from "@matron/shared";
 import { GitHub, GitHubError, UnsuitableSource } from "./github.ts";
 import { FakeGitHub, behindGateway } from "./local/fake-github.ts";
-import { takeObservations } from "./observations.ts";
 import { gatewayRefusesMerge } from "./safety-check.ts";
 
 const now = Date.parse("2026-12-29T03:00:00Z");
