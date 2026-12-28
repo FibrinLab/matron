@@ -29,6 +29,9 @@ Usage: matron <command>
   check                   try every connection from Matron's own Sprite
   round                   run tonight's round now, or resume it
       --fresh               run another one today
+  trial <patient>         operate on a demo patient over and over, to count how often
+                          harm is caught and undone. Uses real Claude, never GitHub
+      --times 10            how many operations
 
 Every command but demo and init works on the ward in this folder, or in --dir.`;
 
@@ -52,6 +55,7 @@ const { values, positionals } = (() => {
         public: { type: "boolean", default: false },
         schedule: { type: "boolean", default: false },
         fresh: { type: "boolean", default: false },
+        times: { type: "string", default: "10" },
       },
     });
   } catch (error) {
@@ -92,7 +96,11 @@ try {
   else if (command === "connect") connect();
   else if (command === "deploy") deploy(readWard(values.dir), { public: values.public, schedule: values.schedule, dryRun: values["dry-run"] });
   else if (command === "check") process.exitCode = onTheWard("check");
-  else if (command === "round") process.exitCode = onTheWard("round", ...(values.fresh ? ["--fresh"] : []));
+  else if (command === "trial") {
+    // These go into a shell on her Sprite.
+    if (!/^patient-[a-z]+$/.test(folder ?? "") || !/^\d+$/.test(values.times)) throw new Error("Name a demo patient, such as: matron trial patient-sprout --times 10");
+    process.exitCode = onTheWard("trial", folder!, "--times", values.times);
+  } else if (command === "round") process.exitCode = onTheWard("round", ...(values.fresh ? ["--fresh"] : []));
   else {
     console.error(`I don't do "${command}". Run "matron --help" to see what I do.`);
     process.exitCode = 2;
