@@ -1,7 +1,7 @@
 // Ward memory: SQLite on Matron's own disk (spec section 10).
 import type { HandoverEntry } from "./handover.ts";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { type Baseline, DAY_MS, type Drill, type DrillReport, type Observations, type Rews, type SuiteRun, type Verdict } from "@matron/shared";
+import { type Baseline, DAY_MS, type Drill, type DrillReport, type Observations, type Rews, type SuiteRun, type Trio, type Verdict } from "@matron/shared";
 
 const MIGRATIONS = [
   `
@@ -86,6 +86,16 @@ const MIGRATIONS = [
   // Visitors' drills. Kept apart from the patients' own records, which they must never touch.
   `
   CREATE TABLE drills (
+    id TEXT PRIMARY KEY,
+    started_at INTEGER NOT NULL,
+    closed INTEGER NOT NULL DEFAULT 0,
+    record TEXT NOT NULL
+  ) STRICT;
+  `,
+  // Copies of theatre are written down before they're made, so a crash can't leave one behind unnoticed.
+  `
+  CREATE TABLE copies (name TEXT PRIMARY KEY) STRICT;
+  CREATE TABLE trios (
     id TEXT PRIMARY KEY,
     started_at INTEGER NOT NULL,
     closed INTEGER NOT NULL DEFAULT 0,
@@ -299,6 +309,45 @@ export class Memory {
         coalesce(sum(record ->> 'slipped' IS NOT NULL), 0) AS slipped
       FROM drills WHERE record ->> 'step' IN ('done', 'failed')`)!;
     return { drills: row.drills as number, worse: row.worse as number, putBack: row.put_back as number, failed: row.failed as number, slipped: row.slipped as number };
+  }
+
+  // Three theatres at once
+
+  saveTrio(trio: Trio, closed: boolean): void {
+    this.#run(
+      `INSERT INTO trios (id, started_at, closed, record) VALUES (?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET closed = excluded.closed, record = excluded.record`,
+      trio.id,
+      trio.startedAt,
+      closed ? 1 : 0,
+      JSON.stringify(trio),
+    );
+  }
+
+  latestTrio(): Trio | null {
+    const row = this.#one("SELECT record FROM trios ORDER BY started_at DESC, rowid DESC LIMIT 1");
+    return row ? parse(row.record) : null;
+  }
+
+  openTrios(): Trio[] {
+    return this.#all("SELECT record FROM trios WHERE closed = 0").map((row) => parse(row.record));
+  }
+
+  triosSince(time: number): number {
+    return this.#one("SELECT count(*) AS n FROM trios WHERE started_at >= ?", time)!.n as number;
+  }
+
+  addCopy(name: string): void {
+    this.#run("INSERT INTO copies (name) VALUES (?) ON CONFLICT (name) DO NOTHING", name);
+  }
+
+  forgetCopy(name: string): void {
+    this.#run("DELETE FROM copies WHERE name = ?", name);
+  }
+
+  /** Copies of theatre that may still exist. */
+  copies(): string[] {
+    return this.#all("SELECT name FROM copies").map(({ name }) => name as string);
   }
 
   // Observations

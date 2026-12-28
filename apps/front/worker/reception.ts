@@ -1,5 +1,5 @@
 // The only way from Cloudflare to the Sprites. Reception answers nobody without the pass.
-import { BoardSnapshot, DrillReport } from "@matron/shared";
+import { BoardSnapshot, DrillReport, TrioReport } from "@matron/shared";
 import { z } from "zod";
 
 export interface ReceptionAddress {
@@ -8,7 +8,10 @@ export interface ReceptionAddress {
 }
 
 export const Board = BoardSnapshot.nullable();
-export const DrillAnswer = z.object({ state: z.enum(["open", "closed", "unreachable", "enough"]), report: DrillReport.nullable() });
+const state = z.enum(["open", "closed", "unreachable", "enough"]);
+export const DrillAnswer = z.object({ state, report: DrillReport.nullable() });
+export const TrioAnswer = z.object({ state, report: TrioReport.nullable() });
+export type TrioAnswer = z.infer<typeof TrioAnswer>;
 export type DrillAnswer = z.infer<typeof DrillAnswer>;
 
 /** Throws unless Reception answered in JSON. A sleeping or locked Sprite answers with a web page, which is no use to anybody. */

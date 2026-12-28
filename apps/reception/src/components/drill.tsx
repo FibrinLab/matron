@@ -1,66 +1,25 @@
 "use client";
 
-import { DRILLS, type Drill as DrillRecord, type DrillId, type DrillReport, type DrillRequest, FORMULA_LIMITS, OWN, ownReplacement, readFormula } from "@matron/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { DrillAnswer } from "../lib/drills.ts";
+import { DRILLS, type Drill as DrillRecord, type DrillId, type DrillReport, FORMULA_LIMITS, OWN, ownReplacement, readFormula } from "@matron/shared";
+import { useEffect, useRef, useState } from "react";
 import { OperationSteps } from "./operation.tsx";
+import { useVisitorTheatre } from "./use-visitor-theatre.ts";
 import { Window } from "./window.tsx";
-
-const POLL_MS = 1_000;
-
-const REFUSALS: Record<NonNullable<DrillReport["refusal"]>, string> = {
-  "in-progress": "Somebody's already on the table. You can watch theirs, if you're quiet.",
-  round: "I'm on my real round, and I need theatre. Come back in a few minutes.",
-  limit: "That's enough drills for one day. Theatre isn't free. The last one is below.",
-  "out-of-service": "Theatre is out of service. I couldn't prove that it was clean, so nobody goes in.",
-};
-const TROUBLE = {
-  closed: "Drills need a theatre, and this copy of the ward hasn't got one.",
-  unreachable: "I can't get through to theatre. Try again in a minute.",
-  enough: "You've had five goes this hour. Other people would like to break things too.",
-};
 
 /** Lets a visitor cause the harm. Everything after the choice is Matron, for real. */
 export function Drill() {
   const [chosen, setChosen] = useState<DrillId | typeof OWN.id>(OWN.id);
   const [sum, setSum] = useState<string>(OWN.start);
-  const [report, setReport] = useState<DrillReport | null>(null);
-  const [trouble, setTrouble] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
+  const { report, trouble, asking, busy, start } = useVisitorTheatre<DrillReport>("/api/drill");
   /** The drill this visitor started, if they have. */
   const [mine, setMine] = useState<string | null>(null);
-  const busy = report?.busy ?? false;
-
-  const ask = useCallback(async (request?: DrillRequest) => {
-    try {
-      const post = request && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) };
-      const response = await fetch("/api/drill", post || {});
-      if (!response.ok) throw new Error(`${response.status}`);
-      const answer: DrillAnswer = await response.json();
-      if (answer.report) setReport(answer.report);
-      const refusal = answer.report?.refusal;
-      if (request && answer.state === "open" && !refusal) setMine(answer.report?.drill?.id ?? null);
-      if (request) setTrouble(answer.state !== "open" ? TROUBLE[answer.state] : refusal ? REFUSALS[refusal] : null);
-    } catch {
-      if (request) setTrouble(TROUBLE.unreachable);
-    }
-  }, []);
-
-  useEffect(() => void ask(), [ask]);
-  useEffect(() => {
-    if (!busy) return;
-    const timer = setInterval(() => !document.hidden && void ask(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [busy, ask]);
 
   const own = readFormula(sum, OWN.variable);
   const ready = chosen !== OWN.id || own.ok;
   const operate = async () => {
-    if (!ready || asking || busy) return;
-    setAsking(true);
-    setTrouble(null);
-    await ask(chosen === OWN.id ? { treatment: chosen, formula: sum } : { treatment: chosen });
-    setAsking(false);
+    if (!ready) return;
+    const started = await start(chosen === OWN.id ? { treatment: chosen, formula: sum } : { treatment: chosen });
+    if (started) setMine(started.drill?.id ?? null);
   };
 
   const treatment = chosen === OWN.id ? { ...OWN, replace: own.ok ? ownReplacement(own.formula.code) : "" } : DRILLS.find(({ id }) => id === chosen)!;

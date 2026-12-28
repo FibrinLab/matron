@@ -1,4 +1,4 @@
-import { DRILL_REQUEST_LIMIT, DrillRequest } from "@matron/shared";
+import { DRILL_REQUEST_LIMIT, DrillReport, DrillRequest } from "@matron/shared";
 import { DrillDesk } from "../../../lib/drills.ts";
 import { readOwnJson } from "../../../lib/request-body.ts";
 import { drillReport } from "../../../lib/store.ts";
@@ -6,7 +6,7 @@ import { identifyVisitor } from "../visitor.ts";
 
 export const dynamic = "force-dynamic";
 
-const desk = new DrillDesk({ matron: process.env.DRILL_URL || null, saved: drillReport });
+const desk = new DrillDesk<DrillRequest, DrillReport>({ matron: process.env.DRILL_URL || null, path: "/drills", parse: (value): DrillReport => DrillReport.parse(value), saved: drillReport });
 const headers = { "cache-control": "no-store" };
 
 export async function GET(): Promise<Response> {

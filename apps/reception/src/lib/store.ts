@@ -1,7 +1,7 @@
 // The intake and the public site are separate processes. This folder is all they share.
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BoardSnapshot, DrillReport } from "@matron/shared";
+import { BoardSnapshot, DrillReport, TrioReport } from "@matron/shared";
 
 export const dataDir = (): string => process.env.RECEPTION_DATA ?? ".reception";
 const boardFile = () => join(dataDir(), "board.json");
@@ -32,18 +32,20 @@ export function snapshotTag(): string {
   return stat ? `"${stat.ino}-${stat.mtimeMs}"` : '"empty"';
 }
 
-/** The last word from Matron about drills. */
-export const drillReport = {
-  read(): DrillReport | null {
+/** The last word from Matron about something visitors can start. */
+const lastWord = <Report>(file: string, parse: (value: unknown) => Report) => ({
+  read(): Report | null {
     try {
-      return DrillReport.parse(JSON.parse(readFileSync(join(dataDir(), "drill.json"), "utf8")));
+      return parse(JSON.parse(readFileSync(join(dataDir(), file), "utf8")));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error("The saved drill can't be read", error);
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error(`The saved ${file} can't be read`, error);
       return null;
     }
   },
-  write: (report: DrillReport): void => writeWhole(join(dataDir(), "drill.json"), JSON.stringify(report)),
-};
+  write: (report: Report): void => writeWhole(join(dataDir(), file), JSON.stringify(report)),
+});
+export const drillReport = lastWord("drill.json", (value) => DrillReport.parse(value));
+export const trioReport = lastWord("theatres.json", (value) => TrioReport.parse(value));
 
 export function countVisitor(): number {
   const path = join(dataDir(), "visitors");

@@ -66,6 +66,7 @@ export async function runLocalRound({ config, patientsDir, dir, intakeUrl, theat
       github: new GitHub(gateway),
       planner: new ScriptedPlanner(DEMO_SCRIPT(owner)),
       theatre: new TheatreClient(host, 200),
+      copier: config.theatresAtOnce === 3 ? host : null,
       limits: { ...DEFAULT_LIMITS, operationsPerRound: config.operationsPerRound, tokensPerRound: config.tokensPerRound },
       board,
       now: Date.now,

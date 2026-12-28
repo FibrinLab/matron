@@ -14,3 +14,5 @@ export * from "./character.ts";
 export * from "./formula.ts";
 export * from "./drill-list.ts";
 export * from "./drill.ts";
+export * from "./trio-list.ts";
+export * from "./trio.ts";

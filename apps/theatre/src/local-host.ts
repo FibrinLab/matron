@@ -3,16 +3,18 @@ import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import type { TheatreHost } from "@matron/shared";
+import type { ForkingHost, TheatreHost } from "@matron/shared";
 
 /**
  * Stands in for a Sprite on a laptop. A checkpoint is a copy of theatre's
  * folder, and a restore really does kill the process, put the folder back and
  * start a new one. There is no sandbox, so it only ever runs the demo patients.
  */
-export class LocalTheatreHost implements TheatreHost {
+export class LocalTheatreHost implements ForkingHost {
   readonly name: string;
+  readonly #dir: string;
   readonly #disk: string;
+  readonly #copies = new Map<string, LocalTheatreHost>();
   readonly #checkpoints: string;
   readonly #entry: string;
   readonly #env: Record<string, string>;
@@ -22,6 +24,7 @@ export class LocalTheatreHost implements TheatreHost {
   /** `env` adds to theatre's settings, so the tests can switch the sandbox on. `entry` is theatre's program, for when it has been bundled. */
   constructor(name: string, dir: string, env: Record<string, string> = {}, entry = fileURLToPath(new URL("./main.ts", import.meta.url))) {
     this.name = name;
+    this.#dir = dir;
     this.#disk = join(dir, "disk");
     this.#checkpoints = join(dir, "checkpoints");
     this.#entry = entry;
@@ -55,6 +58,24 @@ export class LocalTheatreHost implements TheatreHost {
     rmSync(this.#disk, { recursive: true, force: true });
     cpSync(from, this.#disk, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
     await this.#start();
+  }
+
+  /** The copy is a folder of its own with a process of its own. */
+  async fork(checkpoint: string, name: string): Promise<TheatreHost> {
+    const from = join(this.#checkpoints, checkpoint);
+    if (!existsSync(from)) throw new Error(`There is no checkpoint called ${checkpoint}`);
+    const copy = new LocalTheatreHost(name, join(this.#dir, "copies", name), this.#env, this.#entry);
+    this.#copies.set(name, copy);
+    cpSync(from, copy.#disk, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+    await copy.#start();
+    return copy;
+  }
+
+  async discard(name: string): Promise<void> {
+    if (!name.startsWith(`${this.name}-`)) throw new Error(`${name} isn't a copy of ${this.name}`);
+    await this.#copies.get(name)?.kill();
+    this.#copies.delete(name);
+    rmSync(join(this.#dir, "copies", name), { recursive: true, force: true });
   }
 
   /** Stops theatre without restoring anything. */

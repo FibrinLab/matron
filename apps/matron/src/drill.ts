@@ -22,8 +22,9 @@ import type { TheatreClient } from "@matron/theatre";
 import type { Memory } from "./memory.ts";
 import { emptyTheatre, putBack } from "./put-back.ts";
 
-const HOLDER = "drill-";
-const HEARTBEAT_MS = 30_000;
+/** Whoever holds the lock for visitors has a name that starts like this. */
+export const DRILL_HOLDER = "drill-";
+export const HEARTBEAT_MS = 30_000;
 /** Each drill wakes two Sprites, and they have a monthly spend limit. */
 export const DRILLS_PER_DAY = 30;
 
@@ -50,7 +51,7 @@ export class DrillRoom {
     // Only this process runs drills, so any that are still open were cut short by a crash.
     for (const drill of memory.openDrills()) memory.saveDrill(drill.step === "done" ? drill : { ...drill, step: "failed" }, true);
     const holder = memory.lockHolder(this.#now());
-    if (holder?.startsWith(HOLDER)) memory.releaseLock(holder);
+    if (holder?.startsWith(DRILL_HOLDER)) memory.releaseLock(holder);
   }
 
   report(refusal: DrillReport["refusal"] = null): DrillReport {
@@ -65,9 +66,9 @@ export class DrillRoom {
     if (this.#running) return this.report("in-progress");
     if (memory.theatreFault(theatre.host.name) !== null) return this.report("out-of-service");
     if (memory.drillsSince(now - DAY_MS) >= perDay) return this.report("limit");
-    const id = HOLDER + randomUUID();
+    const id = DRILL_HOLDER + randomUUID();
     // The same lock as a round, so neither can walk in on the other.
-    if (!memory.takeLock(id, now)) return this.report("round");
+    if (!memory.takeLock(id, now)) return this.report(drillInTheatre(memory, now) ? "in-progress" : "round");
 
     const drill: Drill = {
       id, treatment: request.treatment, formula: request.treatment === OWN.id ? readSum(request.formula).code : null, slipped: null, startedAt: now, step: "baseline",
@@ -152,5 +153,5 @@ function readSum(text: string): Formula {
   return result.formula;
 }
 
-/** True while a visitor's drill has theatre. A round waits for it, and doesn't give up for the night. */
-export const drillInTheatre = (memory: Memory, now: number): boolean => memory.lockHolder(now)?.startsWith(HOLDER) ?? false;
+/** True while a visitor has theatre, for a drill or for three operations at once. A round waits for it, and doesn't give up for the night. */
+export const drillInTheatre = (memory: Memory, now: number): boolean => memory.lockHolder(now)?.startsWith(DRILL_HOLDER) ?? false;

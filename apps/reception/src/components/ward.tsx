@@ -16,6 +16,7 @@ import { Hospital } from "./hospital.tsx";
 import { Operation } from "./operation.tsx";
 import { Pixels, TREE } from "./pixels.tsx";
 import { Speech } from "./speech.tsx";
+import { Theatres } from "./theatres.tsx";
 import { VisitingHours } from "./visiting-hours.tsx";
 import { Window } from "./window.tsx";
 
@@ -57,6 +58,9 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           <p className="theatre-sign" role="status">
             Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}: <b>{light}</b>
           </p>
+          <a className="button your-turn" href="#theatres">
+            Open three theatres
+          </a>
           <a className="button your-turn" href="#drill">
             Beat Matron
           </a>
@@ -96,6 +100,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           <h2>Practice: your turn</h2>
           <p>Nothing here touches the real patients or GitHub. You choose the treatment, and Matron deals with the consequences.</p>
         </div>
+        <Theatres still={still} />
         <Drill />
         <Clinic onPrint={print} />
 
@@ -127,6 +132,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
 
       <nav className="taskbar" aria-label="Ward">
         <a href="#round">Round</a>
+        <a href="#theatres">Theatres</a>
         <a href="#drill">Beat her</a>
         {operated.length > 0 && <a href="#operation">Notes</a>}
         <a href="#handover">Handover</a>

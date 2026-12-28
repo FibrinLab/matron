@@ -45,6 +45,11 @@ export class TheatreClient {
     }
   }
 
+  /** Waits for a new theatre to answer at all. */
+  async waitUntilOpen(timeoutMs: number): Promise<TheatreHealth> {
+    return this.waitForRestart(null, timeoutMs);
+  }
+
   async #call<T>(method: string, path: string, body?: unknown): Promise<T> {
     let response: Response;
     let text: string;

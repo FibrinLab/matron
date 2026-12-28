@@ -34,6 +34,7 @@ export async function openTestWard(start = Date.parse("2026-12-29T03:00:00Z")) {
     github: new GitHub({ baseUrl: GATEWAY, fetch: gateway, retryMs: 1 }),
     planner,
     theatre: new TheatreClient(host, 20),
+    copier: null,
     limits: { ...DEFAULT_LIMITS, testMs: 20_000, restoreMs: 10_000 },
     board,
     now,

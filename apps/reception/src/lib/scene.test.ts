@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { BoardSnapshot, PublicBed } from "@matron/shared";
+import type { BoardSnapshot, PublicBed, Trio, TrioRoom } from "@matron/shared";
 import { sayings } from "./sayings.ts";
-import { CAT, FACES, HEADS, INSPECTOR, PALETTE, RAT } from "./scene-art.ts";
+import { CAT, CROSS, FACES, HEADS, INSPECTOR, PALETTE, RAT, SURGEONS, TICK } from "./scene-art.ts";
 import { type Mood, sceneModel } from "./scene-model.ts";
+import { WHEEL_TICKS, drawTrio, trioHeight, trioScene } from "./trio-scene.ts";
 import { type Pen, bedBoxes, drawScene, layoutFor, step, whereMatronBelongs } from "./scene.ts";
 
 const patient = (bed: number, change: Partial<PublicBed> = {}): PublicBed => ({
@@ -50,7 +51,7 @@ describe("the picture follows the board", () => {
 
 describe("the drawing", () => {
   test("every sprite uses known colours, and heads and faces line up", () => {
-    for (const art of [CAT, RAT, INSPECTOR, ...Object.values(HEADS), ...Object.values(FACES)]) {
+    for (const art of [CAT, RAT, INSPECTOR, TICK, CROSS, ...Object.values(SURGEONS), ...Object.values(HEADS), ...Object.values(FACES)]) {
       assert.ok(art.every((row) => row.length === art[0]!.length), art.join("\n"));
       for (const pixel of art.join("").replaceAll(" ", "")) assert.ok(PALETTE[pixel], `no colour for ${pixel}`);
     }
@@ -96,6 +97,26 @@ describe("the drawing", () => {
     assert.ok(boxes.length > 0 && boxes.every(({ x, w }) => x >= ward.x && x + w <= ward.x + ward.w));
   });
 });
+
+describe("three theatres", () => {
+  const room = (letter: "A" | "B" | "C", change: Partial<TrioRoom> = {}): TrioRoom => ({ letter, step: "waiting", identical: null, startedAt: null, finishedAt: null, after: null, verdict: null, fixed: [], broken: [], changedLines: 1, discarded: false, ...change });
+  const trio = (change: Partial<TrioRoom>, chosen: Trio["chosen"] = null): Trio => ({ id: "x", startedAt: 0, finishedAt: null, step: "treating", before: null, rooms: [room("A", change), room("B", change), room("C", change)], chosen, untouched: null });
+
+  test("the picture says what the report says", () => {
+    assert.deepEqual(trioScene("mincepie", null).rooms.map(({ look }) => look), ["dark", "dark", "dark"]);
+    const judged = trioScene("mincepie", trio({ step: "judged", verdict: "worse", discarded: true }, "B"));
+    assert.deepEqual(judged.rooms.map(({ look, gone, chosen }) => [look, gone, chosen]), [["worse", true, false], ["worse", true, true], ["worse", true, false]]);
+  });
+
+  test("it draws in whole pixels and inside its frame, at any size and in any state", () => {
+    const states = [null, ...(["waiting", "copying", "ready", "treating", "failed"] as const).map((step) => trio({ step })), ...(["better", "worse", "no-change"] as const).flatMap((verdict) => [trio({ step: "judged", verdict }), trio({ step: "judged", verdict, discarded: true }, "B")])];
+    for (const width of [150, 187, 413]) for (const state of states) for (const wheeled of [0, 9, 20, WHEEL_TICKS]) {
+      const pen: Pen = { fillStyle: "", globalAlpha: 1, clearRect: () => {}, fillRect: (x, y, w, h) => assert.ok([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && x + w <= width && y + h <= trioHeight, `${[x, y, w, h]} at ${width}`) };
+      drawTrio(pen, width, trioScene("mincepie", state), MATRON_SIZED, wheeled, wheeled * 3);
+    }
+  });
+});
+const MATRON_SIZED = Array<string>(26).fill("k".repeat(16));
 
 describe("what Matron says first", () => {
   const first = (change: Partial<BoardSnapshot>) => sayings(board(change))[0]!.text;

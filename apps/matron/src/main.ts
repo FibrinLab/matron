@@ -4,6 +4,7 @@
 //   node matron.mjs round --fresh    run another one today
 //   node matron.mjs check            try every connection, and change nothing
 //   node matron.mjs trial patient-sprout --times 10   operate on a demo patient over and over. Never touches GitHub
+//   node matron.mjs three patient-mincepie   ask Claude for three treatments, and try them at the same time. Never touches GitHub
 //   node matron.mjs drills           answer Reception's requests for drills. Needs no GitHub or Claude
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,9 @@ import { runRound } from "./round.ts";
 import { readSettings } from "./settings.ts";
 import { buildSnapshot } from "./snapshot.ts";
 import { SpriteTheatreHost } from "./sprite-host.ts";
+import { runThree } from "./three-trial.ts";
 import { runTrial, summarise } from "./trial.ts";
+import { TrioTheatre } from "./trio-theatre.ts";
 import { DEFAULT_LIMITS, type Ward } from "./ward.ts";
 
 const { positionals, values } = parseArgs({
@@ -33,8 +36,8 @@ const { positionals, values } = parseArgs({
   options: { fresh: { type: "boolean", default: false }, now: { type: "boolean", default: false }, times: { type: "string", default: "10" } },
 });
 const command = positionals[0];
-if (command !== "round" && command !== "check" && command !== "drills" && command !== "trial") {
-  console.error("Usage: node matron.mjs round [--fresh] | check | trial <patient> [--times 10] | drills");
+if (command !== "round" && command !== "check" && command !== "drills" && command !== "trial" && command !== "three") {
+  console.error("Usage: node matron.mjs round [--fresh] | check | trial <patient> [--times 10] | three <patient> | drills");
   process.exit(2);
 }
 
@@ -42,35 +45,40 @@ if (command !== "round" && command !== "check" && command !== "drills" && comman
 const here = fileURLToPath(new URL(".", import.meta.url));
 const config = readConfig(`${here}ward.config.json`);
 if (command === "drills") {
-  const { CLEAN_CHECKPOINT: clean, HOST: host = "127.0.0.1", PORT: port = "8090" } = process.env;
+  const { CLEAN_CHECKPOINT: clean, HOST: address = "127.0.0.1", PORT: port = "8090" } = process.env;
   if (!clean) throw new Error("Set CLEAN_CHECKPOINT to theatre's clean checkpoint");
-  const room = new DrillRoom({
+  const host = new SpriteTheatreHost(config.theatres[0]!, clean);
+  const theatre = {
     memory: new Memory(`${here}ward.sqlite`),
-    theatre: new TheatreClient(new SpriteTheatreHost(config.theatres[0]!, clean), 1000),
-    place: "sprites",
-    source: (patient) => readFolder(`${here}patients/${patient}`),
+    theatre: new TheatreClient(host, 1000),
+    place: "sprites" as const,
+    source: (patient: string) => readFolder(`${here}patients/${patient}`),
     // The demo patients take a second or two. Anything longer is a fault, and nobody should have to watch it.
     limits: { testMs: 30_000, restoreMs: DEFAULT_LIMITS.restoreMs },
-  });
-  createDrillServer(room).listen(Number(port), host, () => console.log(`drills listening on ${port}`));
+  };
+  const trio = config.theatresAtOnce === 3 ? new TrioTheatre({ ...theatre, host, pollMs: 250 }) : null;
+  createDrillServer(new DrillRoom(theatre), trio).listen(Number(port), address, () => console.log(`drills listening on ${port}`));
 } else await work(command);
 
-async function work(command: "round" | "check" | "trial"): Promise<void> {
+async function work(command: "round" | "check" | "trial" | "three"): Promise<void> {
   const settings = readSettings(`${here}settings.json`);
   const gateway = { baseUrl: settings.githubGateway.replace(/\/$/, "") };
   // The gateway swaps the placeholder for the real key.
   const claude = new Anthropic({ baseURL: settings.claudeGateway, apiKey: "held-by-the-gateway", authToken: null });
   const github = new GitHub(gateway);
-  const theatre = new TheatreClient(new SpriteTheatreHost(config.theatres[0]!, settings.cleanCheckpoint));
+  const host = new SpriteTheatreHost(config.theatres[0]!, settings.cleanCheckpoint);
+  const theatre = new TheatreClient(host);
+  const copier = config.theatresAtOnce === 3 ? host : null;
 
   if (command === "check") {
     const results = await checkConnections({ config, settings, gateway, github, claude, theatre });
     for (const { name, problem } of results) console.log(problem === null ? `ok    ${name}` : `FAIL  ${name}: ${problem}`);
     process.exitCode = results.some(({ problem }) => problem !== null) ? 1 : 0;
-  } else if (command === "trial") {
+  } else if (command === "trial" || command === "three") {
     const patient = positionals[1] ?? "";
     const times = Number(values.times);
     if (!/^patient-[a-z]+$/.test(patient) || !existsSync(`${here}patients/${patient}`)) throw new Error("Name one of the demo patients, such as patient-sprout");
+    if (command === "three") return void (await threeOpinions(patient));
     if (!Number.isInteger(times) || times < 1 || times > 20) throw new Error("--times has to be from 1 to 20. Every run costs Claude tokens");
     const memory = new Memory(`${here}ward.sqlite`);
     try {
@@ -78,7 +86,7 @@ async function work(command: "round" | "check" | "trial"): Promise<void> {
       const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
       const limits = { ...DEFAULT_LIMITS, tokensPerRound: config.tokensPerRound };
       const planner = new ClaudePlanner(claude, config.models.treatment);
-      const runs = await runTrial({ memory, theatre, planner, limits, repo: `trial/${patient}`, source: readFolder(`${here}patients/${patient}`), times, log });
+      const runs = await runTrial({ memory, theatre, copier, planner, limits, repo: `trial/${patient}`, source: readFolder(`${here}patients/${patient}`), times, log });
       mkdirSync(`${here}trials`, { recursive: true });
       const file = `${here}trials/${patient}-${startedAt.replaceAll(":", "")}.json`;
       writeFileSync(file, JSON.stringify({ patient, model: config.models.treatment, theatre: theatre.host.name, startedAt, runs }, null, 2));
@@ -104,6 +112,7 @@ async function work(command: "round" | "check" | "trial"): Promise<void> {
         github,
         planner: new ClaudePlanner(claude, config.models.treatment),
         theatre,
+        copier,
         limits: { ...DEFAULT_LIMITS, operationsPerRound: config.operationsPerRound, tokensPerRound: config.tokensPerRound },
         board,
         now: Date.now,
@@ -123,6 +132,22 @@ async function work(command: "round" | "check" | "trial"): Promise<void> {
         console.error(result.status === "busy" ? "Another round is already running." : result.reason);
         process.exitCode = 1;
       }
+    } finally {
+      memory.close();
+    }
+  }
+
+  async function threeOpinions(patient: string): Promise<void> {
+    if (!copier) throw new Error("Set theatresAtOnce to 3 in ward.config.json first");
+    const memory = new Memory(`${here}ward.sqlite`);
+    try {
+      const startedAt = new Date().toISOString();
+      const planner = new ClaudePlanner(claude, config.models.treatment);
+      const record = await runThree({ memory, theatre, host: copier, planner, limits: DEFAULT_LIMITS, repo: `three/${patient}`, source: readFolder(`${here}patients/${patient}`) });
+      mkdirSync(`${here}trials`, { recursive: true });
+      const file = `${here}trials/three-${patient}-${startedAt.replaceAll(":", "")}.json`;
+      writeFileSync(file, JSON.stringify({ patient, model: config.models.treatment, startedAt, ...record }, null, 2));
+      console.log(`${JSON.stringify(record, null, 2)}\nEvery detail is in ${file}`);
     } finally {
       memory.close();
     }

@@ -39,7 +39,14 @@ export function deploy({ dir, config, deployment: { org, gateways, front } }: Wa
     { id: "ward-checkpoints", service: "sprite.checkpoint", from: WARD, to: "theatre", why: "Matron takes the baseline checkpoint" },
     { id: "ward-restores", service: "sprite.restore", from: WARD, to: "theatre", why: "Matron puts theatre back" },
     { id: "ward-to-board", service: "intake", from: WARD, to: "front-desk", why: "Matron updates the board" },
-    // The only way in from the public side. The service takes the name of a drill or a visitor's sum, and nothing else.
+    // A copy has theatre's label, so the three grants above cover it as well.
+    ...(config.theatresAtOnce === 3
+      ? [
+          { id: "ward-copies-theatre", service: "sprite.fork", from: WARD, to: "theatre", why: "Matron opens copies of theatre" },
+          { id: "ward-discards-copies", service: "sprite.destroy", from: WARD, to: "theatre", why: "Matron destroys the copies" },
+        ]
+      : []),
+    // The only way in from the public side. The service takes the name of a drill, a visitor's sum or a request for three theatres, and nothing else.
     { id: "desk-to-drills", service: "drills", from: "front-desk", to: WARD, why: "Visitors start a drill" },
   ];
   const NO_INTERNET = { rules: [{ domain: "*", action: "deny" }] };

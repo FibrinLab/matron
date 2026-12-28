@@ -9,6 +9,7 @@ import { FakeGitHub, behindGateway } from "./local/fake-github.ts";
 import { type Outcome, type ReversalEvidence, Memory } from "./memory.ts";
 import { operate } from "./operation.ts";
 import type { Planner } from "./planning.ts";
+import type { ForkingHost } from "@matron/shared";
 import { emptyTheatre } from "./put-back.ts";
 import type { Limits, Ward } from "./ward.ts";
 
@@ -35,6 +36,7 @@ export interface TrialOptions {
   /** The ward's own memory. Only its lock and theatre's state are used. */
   memory: Memory;
   theatre: TheatreClient;
+  copier?: ForkingHost | null;
   planner: Planner;
   limits: Limits;
   repo: string;
@@ -45,7 +47,7 @@ export interface TrialOptions {
 }
 
 /** Runs the trial. It stops early only if theatre can't be shown to be clean. */
-export async function runTrial({ memory, theatre, planner, limits, repo, source, times, log, now = Date.now }: TrialOptions): Promise<TrialRun[]> {
+export async function runTrial({ memory, theatre, copier = null, planner, limits, repo, source, times, log, now = Date.now }: TrialOptions): Promise<TrialRun[]> {
   const fault = memory.theatreFault(theatre.host.name);
   if (fault) throw new Error(`Theatre is out of service: ${fault}`);
   const holder = HOLDER + randomUUID();
@@ -85,7 +87,7 @@ export async function runTrial({ memory, theatre, planner, limits, repo, source,
       const fake = new FakeGitHub(now);
       fake.addRepo(repo, source, []);
       const github = new GitHub({ baseUrl: GATEWAY, fetch: behindGateway([repo], fake.fetch) });
-      const ward: Ward = { memory: fresh, github, planner, theatre, limits, board: new BoardFeed(), now, log: () => {} };
+      const ward: Ward = { memory: fresh, github, planner, theatre, copier, limits, board: new BoardFeed(), now, log: () => {} };
       const patient = { ...fresh.savePatient({ repo, bed: 1, status: "active", public: true }), defaultBranch: "main", ciWorkflow: "" };
       fresh.openRound(roundId, startedAt);
       const commit = await github.headCommit(repo, "main");

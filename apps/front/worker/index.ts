@@ -1,7 +1,7 @@
 // St Sprite's front door, on Cloudflare. Matron, theatre and Reception stay on Fly.io Sprites.
 import { DurableObject } from "cloudflare:workers";
 import { type Counter, Desk, type Limit, answer } from "./api.ts";
-import type { DrillAnswer, ReceptionAddress } from "./reception.ts";
+import type { DrillAnswer, ReceptionAddress, TrioAnswer } from "./reception.ts";
 
 interface Env extends ReceptionAddress {
   DESK: DurableObjectNamespace<FrontDesk>;
@@ -20,6 +20,12 @@ export class FrontDesk extends DurableObject<Env> {
   }
   drillStarted(answer: DrillAnswer) {
     this.#desk.drillStarted(answer);
+  }
+  trio() {
+    return this.#desk.trio();
+  }
+  trioStarted(answer: TrioAnswer) {
+    this.#desk.trioStarted(answer);
   }
   countVisitor() {
     return this.#desk.countVisitor();

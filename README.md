@@ -6,6 +6,12 @@ Matron is a ward sister for your GitHub repos, built for Fly.io Hack-mas 2026. E
 
 **Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). Her first round with real GitHub and real Claude ran on 28 December 2026: she opened [a pull request for Pudding](https://github.com/Open-Nucleus/patient-pudding/pull/1), and [reversed her own treatment of Sprout](https://github.com/Open-Nucleus/patient-sprout/issues/1).
 
+## Three theatres at once
+
+When a treatment doesn't help, Matron stops guessing one at a time. She checkpoints the patient once, forks that checkpoint into three separate Sprites, proves that each copy has the same source and the same failing tests as the original, and gives each a different treatment at the same time. Code judges all three against the same baseline. The safest one that works becomes a pull request, all three copies are destroyed, and she checks that the original was never touched. If none of them works, it goes to a person.
+
+It needs `"theatresAtOnce": 3` in `ward.config.json` and a Fly.io plan with room for six Sprites, because the Free plan stops at three. Without them she keeps to one theatre. Visitors can set the same thing going on a demo patient from the board.
+
 ## Run her on your own repos
 
 [docs/INSTALL.md](docs/INSTALL.md) is the guide for people who just want to use Matron. She installs as one package, `matron-ward`, with a `matron` command.

@@ -50,6 +50,20 @@ export const HEADS: Record<string, string[]> = {
     "   YyYyYyY   ",
     "  Y   Y   Y  ",
   ],
+  mincepie: [
+    "      y      ",
+    "    yyyyy    ",
+    "   wcyyycw   ",
+    "  ccwcccwcc  ",
+    " ccccccccccc ",
+    "ccccccccccccC",
+    "CcCcCcCcCcCcC",
+    " cccccccccccC",
+    " cccccccccCC ",
+    " Yccccccccc  ",
+    "  YcccccccY  ",
+    "   YYYYYYY   ",
+  ],
   // Any other repo is a cardboard box.
   parcel: [
     "             ",
@@ -75,6 +89,21 @@ export const FACES: Record<Mood, string[]> = {
   mended: ["   kk   kk   ", "   kk   kk   ", "    k   k    ", "     kkk     "],
   plastered: ["   kk  wpwpw ", "   kk   kk   ", "             ", "     kkkk    "],
   unseen: ["             ", "   kkkkkkk   ", "   kkkkkkk   ", "      k      "],
+};
+
+/** Three doctors. Only the hats agree. */
+export const SURGEONS: Record<string, string[]> = Object.fromEntries(
+  [["A", "g"], ["B", "n"], ["C", "p"]].map(([letter, scrubs]) => [
+    letter,
+    ["  ###  ", " ##### ", " sssss ", " sksks ", " wwwww ", "  www  ", " ##### ", "#######", "#######", "s#####s", " ##### ", " ##### ", " ##### ", "  # #  ", "  k k  "].map((row) => row.replaceAll("#", scrubs!)),
+  ]),
+);
+export const TICK = ["      g", "     gg", "g   gg ", "gg gg  ", " ggg   ", "  g    "];
+export const CROSS = ["rr   rr", " rr rr ", "  rrr  ", "  rrr  ", " rr rr ", "rr   rr"];
+export const BIG: Record<string, string[]> = {
+  A: [" ### ", "#   #", "#####", "#   #", "#   #"],
+  B: ["#### ", "#   #", "#### ", "#   #", "#### "],
+  C: [" ####", "#    ", "#    ", "#    ", " ####"],
 };
 
 export const CAT = ["m    m      ", "mmmmmm      ", "mymymm     m", "mmmmmmmmm  m", " mmmmmmmmmm ", " mmmmmmmmm  ", " mm mm mmm  "];

@@ -17,6 +17,7 @@ const DEMO_CONFIG: Config = {
   tokensPerRound: 200_000,
   models: { treatment: "scripted", voice: "scripted" },
   theatres: ["theatre-1"],
+  theatresAtOnce: 3,
   owner: "you",
   patients: DEMO_PATIENTS.map((name, index) => ({
     bed: index + 1,

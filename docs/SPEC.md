@@ -115,7 +115,7 @@ flowchart LR
 | `theatre-1` | `theatre` | Installs, tests, applies patches | **None** | `matron` only, by grant | `registry.npmjs.org`, `GET` and `HEAD` only |
 | `reception` | `front-desk` | Board, Visiting Hours | Claude (visitor key) | The public, plus `matron` by grant | **None.** Gateway only |
 
-**Beds and theatres are different things.** A bed is a patient's place on the board. A theatre is the Sprite where treatment happens. The Free plan allows 3 Sprites in total, so one theatre is reused and restored to a clean checkpoint between patients. The code takes a list of theatres, so adding more on the Developer plan is a config change.
+**Beds and theatres are different things.** A bed is a patient's place on the board. A theatre is the Sprite where treatment happens. The Free plan allows 3 Sprites in total, so one theatre is reused and restored to a clean checkpoint between patients. On the Developer plan, a difficult patient can have three copies of it at once (section 6).
 
 ### Service grants
 
@@ -333,6 +333,22 @@ A restore wipes theatre's disk back to the checkpoint and restarts it, so theatr
 6. Re-run the tests. Results must match the baseline, flaky tests aside.
 
 Only then does she record "restored". If any check fails, theatre is marked `OUT OF SERVICE`, no more operations run that night, and she bleeps. The four pieces of evidence are stored and shown on the board.
+
+### Three theatres at once
+
+With `theatresAtOnce` set to 3, a patient whose first treatment went in and didn't help isn't given a second one. After the reversal is proved:
+
+1. Claude is asked for three treatments at the same time: the smallest cut, a rewrite by another method, and a repair further upstream. All the patch checks still apply, so none can touch dependencies, lockfiles or tests. An identical patch is only tried once.
+2. Matron writes down three names, then forks theatre's `baseline` checkpoint into three Sprites. A fork takes the original's disk, services, labels and network policy, so the same isolation and the same grants cover it.
+3. Each copy must have a new process, the same source hash, no contamination marker, and the baseline's test results. One that doesn't is never treated.
+4. When every copy that will open has opened, all the treatments start together. Their start and finish times are recorded.
+5. Each result goes through the same verdict against the same baseline. Of those that are "better", the one with the fewest changed lines wins, then the fewest files.
+6. All the copies are destroyed, the winner's included. Any that can't be are kept on a list and destroyed before the next three open.
+7. The original must still have its first process, its source hash and no marker. If not, theatre is closed.
+
+The grants for this are `sprite.fork` and `sprite.destroy` on theatre's label. The second would let her destroy `theatre-1` itself, so her code refuses any name that doesn't start with `theatre-1-`. If that failed, the loss would be a theatre that a deploy makes again.
+
+Visitors can start the same thing on `patient-mincepie`, with three treatments written beforehand. It holds the round's lock, like a drill, and is limited to 20 a day.
 
 ---
 
@@ -566,6 +582,7 @@ SQLite on Matron's own disk, using Node's built-in `node:sqlite`. The disk persi
 | `POST /api/drug-cupboard` | `http` | Live connector proof |
 | `POST /board` | `intake` | Receives a snapshot |
 | `GET /api/drill`, `POST /api/drill` | `http` | Follow a drill, or start one |
+| `GET /api/theatres`, `POST /api/theatres` | `http` | Follow three operations at once, or start them |
 
 ### The snapshot
 

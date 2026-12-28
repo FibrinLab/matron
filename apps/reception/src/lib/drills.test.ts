@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DrillReport } from "@matron/shared";
+import { DrillReport, type DrillRequest } from "@matron/shared";
 import { DRILL_LIMITS, DrillDesk } from "./drills.ts";
 
 const report = (change: Partial<DrillReport> = {}): DrillReport => ({
@@ -11,8 +11,10 @@ function openDesk(answer: () => Response, saved: DrillReport | null = null) {
   const calls: string[] = [];
   let now = 0;
   const store = { report: saved };
-  const desk = new DrillDesk({
+  const desk = new DrillDesk<DrillRequest, DrillReport>({
     matron: "http://drills.test",
+    path: "/drills",
+    parse: (value): DrillReport => DrillReport.parse(value),
     saved: { read: () => store.report, write: (next) => (store.report = next) },
     now: () => now,
     fetch: (async (_url: string, init: RequestInit) => (calls.push(init.method!), answer())) as unknown as typeof fetch,
@@ -53,6 +55,6 @@ test("trouble is said out loud, and the last result stays up", async () => {
   for (const answer of [() => new Response("no", { status: 403 }), () => Response.json({ secret: "x" }), () => { throw new TypeError("gone"); }]) {
     assert.deepEqual(await openDesk(answer, last).desk.start("ada", { treatment: "round-up" }), { state: "unreachable", report: last });
   }
-  const nowhere = new DrillDesk({ matron: null, saved: { read: () => last, write: () => {} } });
+  const nowhere = new DrillDesk<DrillRequest, DrillReport>({ matron: null, path: "/drills", parse: (value): DrillReport => DrillReport.parse(value), saved: { read: () => last, write: () => {} } });
   assert.deepEqual(await nowhere.start("ada", { treatment: "round-up" }), { state: "closed", report: null });
 });

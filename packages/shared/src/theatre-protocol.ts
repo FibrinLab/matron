@@ -65,3 +65,11 @@ export interface TheatreHost {
   /** Asks for a restore. It may return before theatre is back. */
   restore(name: string): Promise<void>;
 }
+
+/** A host that can also open copies of itself. Each copy is a machine of its own. */
+export interface ForkingHost extends TheatreHost {
+  /** Opens a new theatre from one of this theatre's checkpoints. It may return before the copy is awake. */
+  fork(checkpoint: string, name: string): Promise<TheatreHost>;
+  /** Destroys a copy, whether or not it's still there. Refuses to destroy anything that isn't a copy of this theatre. */
+  discard(name: string): Promise<void>;
+}

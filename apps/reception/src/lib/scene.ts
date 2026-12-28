@@ -75,7 +75,8 @@ export function step(actor: Actor, target: { room: RoomName; x: number }, { room
   return { ...actor, x: actor.x + (left ? -pace : pace), left, walking: true };
 }
 
-export function drawScene(pen: Pen, layout: Layout, model: SceneModel, actor: Actor, matron: string[][], tick: number): void {
+/** Draws in whole pixels: a box of one colour, or a picture from scene-art.ts. */
+export function brush(pen: Pen) {
   const rect = (colour: string, x: number, y: number, w: number, h: number) => {
     pen.fillStyle = colour;
     pen.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -87,6 +88,11 @@ export function drawScene(pen: Pen, layout: Layout, model: SceneModel, actor: Ac
         rect(only ?? PALETTE[match[1]!] ?? "#f0f", x + (flip ? row.length - match.index - run : match.index), y + dy, run, 1);
       }
     });
+  return { rect, art };
+}
+
+export function drawScene(pen: Pen, layout: Layout, model: SceneModel, actor: Actor, matron: string[][], tick: number): void {
+  const { rect, art } = brush(pen);
   const digits = (value: string, x: number, y: number, colour: string) => [...value].forEach((digit, index) => art(DIGITS[digit] ?? [], x + index * 4, y, false, colour));
   const glow = (colour: string, strength: number, draw: () => void) => {
     pen.globalAlpha = strength;

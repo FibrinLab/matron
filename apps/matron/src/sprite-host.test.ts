@@ -34,3 +34,20 @@ test("a refusal says what the platform said, and a failed checkpoint isn't remem
   await assert.rejects(host.checkpoint("baseline"), /wouldn't checkpoint theatre-1: 403 forbidden/);
   await assert.rejects(host.restore("baseline"), /no checkpoint called baseline/);
 });
+
+test("copies are made from the latest checkpoint, and only copies are destroyed", async () => {
+  const { calls, host } = recorder();
+  await host.checkpoint("baseline");
+  const id = calls[0]!.split(" ").at(-1)!;
+  const copy = await host.fork("baseline", "theatre-1-a-123");
+  assert.equal(calls[1], `sprite-env sprite fork theatre-1 ${id} theatre-1-a-123`);
+  assert.equal(copy.url(), "http://theatre--theatre-1-a-123.sprite.internal");
+  await host.discard("theatre-1-a-123");
+  for (const name of ["theatre-1", "matron", "reception"]) await assert.rejects(host.discard(name), /isn't a copy/);
+  assert.equal(calls.length, 3);
+});
+
+test("a copy that has already gone counts as destroyed", async () => {
+  await recorder(new Error("404 sprite not found")).host.discard("theatre-1-a-1");
+  await assert.rejects(recorder(new Error("403 forbidden")).host.discard("theatre-1-a-1"), /403/);
+});

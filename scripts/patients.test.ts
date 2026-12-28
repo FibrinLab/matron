@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { TRIO } from "@matron/shared";
 
 const patients = fileURLToPath(new URL("../patients", import.meta.url));
 
@@ -46,4 +47,10 @@ test("Sprout can't be cured: rounding either way fails one of two tests", () => 
       "never promises sprouts we don't have",
     ]);
   }
+});
+
+test("Mincepie fails exactly one test, and only one of the three treatments on the page cures it", () => {
+  assert.deepEqual(failures(join(patients, "patient-mincepie")), ["is paid in full, to the penny"]);
+  const after = TRIO.treatments.map(({ path, find, replace }) => withSource(TRIO.patient, path, find, replace, failures));
+  assert.deepEqual(after.map(({ length }) => length), [1, 0, 2]);
 });

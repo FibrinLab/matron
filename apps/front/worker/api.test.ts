@@ -139,3 +139,11 @@ test("an IPv6 visitor is their whole network, and can't move next door", () => {
   assert.equal(visitorFrom("203.0.113.9"), "203.0.113.9");
   assert.equal(visitorFrom(null), "unknown");
 });
+
+test("three theatres go through the same doors as a drill", async () => {
+  const report = { place: "sprites", busy: true, refusal: null, trio: null };
+  const { get, post } = open(() => Response.json({ state: "open", report }));
+  assert.equal((await post("/api/theatres", { open: "x".repeat(200) })).status, 400);
+  assert.equal((await post("/api/theatres", { open: true })).status, 200);
+  assert.deepEqual(await (await get("/api/theatres")).json(), { state: "open", report });
+});

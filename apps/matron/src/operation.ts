@@ -14,8 +14,10 @@ import {
 import { bleep, defuse, openMatronPull, openRecoveryPull, quoteDiff, quoteLog } from "./correspondence.ts";
 import type { Commit } from "./github.ts";
 import type { Admission, Outcome, Treatment } from "./memory.ts";
-import { type PreviousAttempt, writePlanRequest } from "./planning.ts";
+import { type CaseNotes, type PreviousAttempt, writePlanRequest } from "./planning.ts";
 import { emptyTheatre, putBack } from "./put-back.ts";
+import { askThree, inTheatre } from "./three-opinions.ts";
+import { type Case as TrialCase, clearCopies, treatInParallel } from "./three-theatres.ts";
 import type { Ward, WardPatient } from "./ward.ts";
 
 const MAX_ATTEMPTS = 2;
@@ -133,19 +135,23 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
         attempt, diagnosis: "", patch: null, patchHash: null, verdict: null, note: null, broken: [], before: first, after: null, ...treatment,
       });
 
-    const request = writePlanRequest(
-      {
-        repo: patient.repo,
-        source,
-        failures,
-        passingCount: baseline.passing.filter((test) => test.includes(" > ")).length,
-        logTail: first.logTail,
-        history: history.map((past) => ({ patch: past.patch!, worked: past.verdict === "better" })),
-        previous,
-      },
-      attempt,
-    );
-    const plan = await ward.planner.plan(request);
+    const notes: CaseNotes = {
+      repo: patient.repo,
+      source,
+      failures,
+      passingCount: baseline.passing.filter((test) => test.includes(" > ")).length,
+      logTail: first.logTail,
+      history: history.map((past) => ({ patch: past.patch!, worked: past.verdict === "better" })),
+      previous,
+    };
+    // One treatment went in and didn't help. That's a difficult patient, so she stops guessing one at a time.
+    if (applied > 0 && ward.copier) {
+      const result = await threeAtOnce(ward, operation, { notes, attempt, before: first, baseline, sourceHash, failedHashes });
+      if (result.url) return { outcome: "RECOVERED", reason: result.reason };
+      story.push(result.reason);
+      break;
+    }
+    const plan = await ward.planner.plan(writePlanRequest(notes, attempt));
     memory.addTokens(operation.roundId, plan.tokens);
     memory.setState(id, "DIAGNOSED");
     await ward.board.changed();
@@ -219,6 +225,79 @@ async function perform(ward: Ward, operation: Case): Promise<{ outcome: Outcome;
   }
 
   return { outcome: applied > 0 ? "REVERSED" : "REFERRED", reason: story.join(" ") };
+}
+
+interface Difficult {
+  notes: CaseNotes;
+  attempt: number;
+  before: SuiteRun;
+  baseline: Baseline;
+  sourceHash: string | null;
+  failedHashes: ReadonlySet<string>;
+}
+
+/** Three opinions, tried at the same time on three copies. The original is never touched, so there's nothing to reverse. */
+async function threeAtOnce(ward: Ward, operation: Case, difficult: Difficult): Promise<{ url: string | null; reason: string }> {
+  const { memory, theatre, limits } = ward;
+  const { patient, id, source, commit, roundId } = operation;
+  const { notes, attempt, before, baseline, sourceHash, failedHashes } = difficult;
+  const host = ward.copier!;
+
+  ward.log(`Bed ${patient.bed}: a difficult one. Asking for three opinions`);
+  const opinions = await askThree(ward.planner, notes, source, attempt, failedHashes);
+  memory.addTokens(roundId, opinions.reduce((sum, { plan }) => sum + plan.tokens, 0));
+  const cases = opinions.flatMap((opinion): TrialCase[] => (opinion.case ? [opinion.case] : []));
+  let result: Awaited<ReturnType<typeof treatInParallel>> | null = null;
+  let trouble = "";
+  if (cases.length > 0) {
+    ward.log(`Bed ${patient.bed}: opening ${cases.length} theatres at once`);
+    try {
+      await clearCopies(memory, host);
+      result = await treatInParallel({ memory, theatre, host, baseline, sourceHash, cases, limits, pollMs: 1000, now: ward.now });
+    } catch (error) {
+      trouble = (error as Error).message;
+    }
+  }
+
+  for (const [index, { letter, plan, case: tried, why }] of opinions.entries()) {
+    const room = result?.rooms.find((each) => each.letter === letter);
+    memory.saveTreatment(id, {
+      attempt: attempt + index,
+      diagnosis: `${inTheatre(letter)}. ${plan.decision === "none" ? "" : plan.diagnosis}`.trim().slice(0, 600),
+      patch: tried?.patch.diff ?? null,
+      patchHash: tried?.patch.hash ?? null,
+      verdict: room?.verdict ?? null,
+      note: why ?? (room?.verdict ? null : `This theatre couldn't be used. ${trouble}`.trim()),
+      broken: room?.broken ?? [],
+      before,
+      after: result?.runs.get(letter) ?? null,
+    });
+    ward.log(`Bed ${patient.bed}: ${inTheatre(letter)}: ${room?.verdict ?? why ?? "couldn't be used"}`);
+  }
+  await ward.board.changed();
+
+  if (result && !result.untouched) throw new ReversalFailed("The original changed while its copies were being treated");
+  if (cases.length === 0) return { url: null, reason: "I asked for three opinions, and none of them could go to theatre." };
+  const chosen = result?.chosen;
+  if (!chosen) return { url: null, reason: `I then treated ${cases.length === 1 ? "a copy" : `${cases.length} copies at the same time`}, and nothing worked well enough to keep.` };
+
+  const winner = opinions.find(({ letter }) => letter === chosen)!;
+  if (winner.plan.decision !== "treat") throw new Error("The chosen treatment has no plan");
+  const admission = memory.admission(roundId, patient.id)!;
+  const url = await openRecoveryPull(ward, patient, {
+    admission,
+    base: commit,
+    patch: winner.case!.patch,
+    title: winner.plan.prTitle,
+    summary: `${winner.plan.prSummary}\n\nMy first treatment didn't work, so I treated ${cases.length} copies of this repo at the same time. This is the safest one that worked. The copies have been discarded.`,
+    diagnosis: winner.plan.diagnosis,
+    before,
+    after: result!.runs.get(chosen)!,
+    attempt: attempt + opinions.length - 1,
+    readmittedFrom: memory.readmissionOf(admission),
+  });
+  memory.setLink(id, url);
+  return { url, reason: `My first treatment didn't work, so I tried ${cases.length} at once on copies. ${inTheatre(chosen)}, was the safest that worked.` };
 }
 
 /** Restores the baseline and proves it. Never skipped or cut short to save time. */

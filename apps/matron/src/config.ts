@@ -8,8 +8,10 @@ export const Config = z.strictObject({
   operationsPerRound: z.number().int().positive(),
   tokensPerRound: z.number().int().positive(),
   models: z.strictObject({ treatment: z.string(), voice: z.string() }),
-  /** Version 1 uses the first. The Free plan has no room for more. */
+  /** Only the first is used. */
   theatres: z.array(z.string()).min(1),
+  /** With 3, a difficult patient is copied and treated three ways at once. Fly.io's Free plan has no room for the copies. */
+  theatresAtOnce: z.literal([1, 3]).default(1),
   owner: z.string(),
   patients: z
     .array(

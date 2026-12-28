@@ -1,3 +1,4 @@
+import type { ForkingHost } from "@matron/shared";
 import type { TheatreClient } from "@matron/theatre";
 import type { BoardFeed } from "./board-feed.ts";
 import type { GitHub } from "./github.ts";
@@ -40,6 +41,8 @@ export interface Ward {
   github: GitHub;
   planner: Planner;
   theatre: TheatreClient;
+  /** Opens copies of theatre, for a patient that one treatment didn't help. Null keeps her to one theatre. */
+  copier: ForkingHost | null;
   limits: Limits;
   board: BoardFeed;
   now: () => number;
