@@ -26,6 +26,7 @@ Usage: matron <command>
       --dry-run             print the commands instead
       --public              open the board to the internet
       --schedule            run a round every night at 03:00
+      --reception           only update the board
   check                   try every connection from Matron's own Sprite
   round                   run tonight's round now, or resume it
       --fresh               run another one today
@@ -51,6 +52,7 @@ const { values, positionals } = (() => {
         "dry-run": { type: "boolean", default: false },
         public: { type: "boolean", default: false },
         schedule: { type: "boolean", default: false },
+        reception: { type: "boolean", default: false },
         fresh: { type: "boolean", default: false },
       },
     });
@@ -90,8 +92,9 @@ try {
   else if (command === "init") await init({ dir: folder ?? values.dir, repos: values.repo, org: values.org });
   else if (command === "doctor") process.exitCode = (await doctor(values.dir)) ? 0 : 1;
   else if (command === "connect") connect();
-  else if (command === "deploy") deploy(readWard(values.dir), { public: values.public, schedule: values.schedule, dryRun: values["dry-run"] });
-  else if (command === "check") process.exitCode = onTheWard("check");
+  else if (command === "deploy") {
+    deploy(readWard(values.dir), { public: values.public, schedule: values.schedule, receptionOnly: values.reception, dryRun: values["dry-run"] });
+  } else if (command === "check") process.exitCode = onTheWard("check");
   else if (command === "round") process.exitCode = onTheWard("round", ...(values.fresh ? ["--fresh"] : []));
   else {
     console.error(`I don't do "${command}". Run "matron --help" to see what I do.`);

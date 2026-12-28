@@ -46,7 +46,7 @@ Optional. Cloudflare then serves the page and its API from `apps/front`, and Rec
 npx wrangler login
 npm run front:deploy                                                 # prints the page's address
 npm run front:pass -- https://matron.<your-subdomain>.workers.dev    # gives Cloudflare a pass, and Reception its hash
-npm run deploy -- --public                                           # Reception's address opens, but only to that pass
+npm run deploy -- --public --reception                               # Reception's address opens, but only to that pass
 ```
 
 Set `RECEPTION_URL` in `apps/front/wrangler.jsonc` to your own Reception first. After that, `npm run front:deploy` is all a change to the page needs. In a pipeline it takes `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` instead of a login.

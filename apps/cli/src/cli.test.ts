@@ -108,6 +108,10 @@ describe("deploying", () => {
     assert.doesNotMatch(dryRun(), /FRONT_DOOR_HASH|VISITOR_ADDRESS_HEADER/);
     saveDeployment(dir, { ...readWard(dir).deployment, front: { url: "https://matron.example.workers.dev", passHash: "a".repeat(64) } });
     assert.match(dryRun(), /FRONT_DOOR_HASH=a{64} --env VISITOR_ADDRESS_HEADER=x-visitor/);
+    const only = matron(["deploy", "--dry-run", "--reception", "--public", "--dir", dir]).stdout;
+    // The lock is tried before the address opens, and nobody else is touched.
+    assert.match(only, /api\/board[\s\S]*--url-auth public/);
+    assert.doesNotMatch(only, /-s matron|theatre-1|connections/);
   });
 
   test("knows which fly is new enough", () => {
