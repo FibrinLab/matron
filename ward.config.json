@@ -4,6 +4,7 @@
   "tokensPerRound": 200000,
   "models": { "treatment": "claude-sonnet-5-6", "voice": "claude-haiku-5-5" },
   "theatres": ["theatre-1"],
+  "theatresAtOnce": 3,
   "owner": "FibrinLab",
   "patients": [
     {
