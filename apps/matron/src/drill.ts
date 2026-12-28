@@ -1,17 +1,22 @@
-// Drills: a visitor picks a bad treatment from a fixed list, and Matron treats, judges and reverses it for real.
+// Drills: a visitor picks a treatment, or writes a sum of their own, and Matron treats, judges and reverses it for real.
 // GitHub and Claude take no part, and nothing goes into a patient's records.
 import { randomUUID } from "node:crypto";
 import {
   DAY_MS,
   DRILLS,
   type Drill,
-  type DrillId,
   type DrillReport,
+  type DrillRequest,
+  type Formula,
+  OWN,
   type RepoFile,
   buildPatch,
   countTests,
   judge,
+  ownReplacement,
   readBaseline,
+  readFormula,
+  slipsPast,
 } from "@matron/shared";
 import type { TheatreClient } from "@matron/theatre";
 import type { Memory } from "./memory.ts";
@@ -54,7 +59,7 @@ export class DrillRoom {
   }
 
   /** Starts a drill and answers at once. Everybody who asks for the report can follow it. */
-  start(treatment: DrillId): DrillReport {
+  start(request: DrillRequest): DrillReport {
     const { memory, theatre, perDay = DRILLS_PER_DAY } = this.#options;
     const now = this.#now();
     if (this.#running) return this.report("in-progress");
@@ -65,7 +70,7 @@ export class DrillRoom {
     if (!memory.takeLock(id, now)) return this.report("round");
 
     const drill: Drill = {
-      id, treatment, startedAt: now, step: "baseline",
+      id, treatment: request.treatment, formula: request.treatment === OWN.id ? readSum(request.formula).code : null, slipped: null, startedAt: now, step: "baseline",
       before: null, after: null, verdict: null, fixed: [], broken: [], reversal: null, restoreMs: null,
     };
     memory.saveDrill(drill, false);
@@ -107,7 +112,8 @@ export class DrillRoom {
 
   async #operate(drill: Drill, update: (change: Partial<Drill>) => void): Promise<void> {
     const { theatre, limits, source } = this.#options;
-    const { patient, path, find, replace } = DRILLS.find(({ id }) => id === drill.treatment)!;
+    const own = drill.formula === null ? null : readSum(drill.formula);
+    const { patient, path, find, replace } = own ? { ...OWN, replace: ownReplacement(own.code) } : DRILLS.find(({ id }) => id === drill.treatment)!;
     const files = source(patient);
     const built = buildPatch(files, { edits: [{ path, find, replace }], newFiles: [] });
     if (!built.ok) throw new Error(built.reasons.join("; "));
@@ -129,7 +135,8 @@ export class DrillRoom {
     const named = (ids: string[]) => ids.filter((id) => id.includes(" > "));
     // Tests that vanished still count, so the total never shrinks to hide them.
     const { passed, total } = countTests(after!);
-    update({ step: "restoring", verdict, fixed: named(fixed), broken: named(broken), after: { passed, total: Math.max(total, drill.before!.total) } });
+    const slipped = own && verdict === "better" ? slipsPast(own) : null;
+    update({ step: "restoring", verdict, slipped, fixed: named(fixed), broken: named(broken), after: { passed, total: Math.max(total, drill.before!.total) } });
 
     // Even a good treatment is undone, because the next visitor needs the patient ill again.
     const { evidence, problem, tookMs } = await putBack(theatre, baseline, sourceHash, limits);
@@ -137,6 +144,12 @@ export class DrillRoom {
     update({ step: problem ? "failed" : "done", reversal: { restarted, markerGone, sourceMatches, testsMatch }, restoreMs: tookMs });
     if (problem) throw new Error(problem);
   }
+}
+
+function readSum(text: string): Formula {
+  const result = readFormula(text, OWN.variable);
+  if (!result.ok) throw new Error(result.why);
+  return result.formula;
 }
 
 /** True while a visitor's drill has theatre. A round waits for it, and doesn't give up for the night. */

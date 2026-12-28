@@ -1,9 +1,8 @@
 // Its own file, so that the page can show the list without loading everything that checks a report.
 
-/**
- * Everything a visitor can prescribe. They send an ID from this list and
- * nothing else, so no visitor's words or code ever reach theatre.
- */
+import type { Formula } from "./formula.ts";
+
+/** The treatments a visitor can pick. They send an ID from this list and nothing else. */
 export const DRILLS = [
   {
     id: "round-up",
@@ -44,3 +43,32 @@ export const DRILLS = [
 ] as const;
 export type DrillTreatment = (typeof DRILLS)[number];
 export type DrillId = DrillTreatment["id"];
+
+/** Or they can write one: a single sum for Pudding's VAT, which is read by `readFormula` and never run as they typed it. */
+export const OWN = {
+  id: "own",
+  name: "Your own sum",
+  patient: "patient-pudding",
+  path: "src/vat.ts",
+  find: "  return Math.floor((pence * VAT_PERCENT) / 100);",
+  variable: "pence",
+  start: "pence * 20 / 100",
+} as const;
+export const ownReplacement = (code: string): string => `  return ${code};`;
+
+/** Up to £100. */
+const PRICES = 10_000;
+const rightVat = (pence: number) => Math.round((pence * 20) / 100);
+
+/**
+ * Where a sum goes wrong, looking at every price and not only the few that the tests try. Null if it never does.
+ * Matron can't do this for a real patient, because nobody has the right answers written down.
+ */
+export function slipsPast(formula: Formula): { pence: number; charged: number | null; right: number } | null {
+  for (let pence = 0; pence <= PRICES; pence++) {
+    const charged = formula.at(pence);
+    const right = rightVat(pence);
+    if (charged !== right) return { pence, charged: Number.isFinite(charged) ? charged : null, right };
+  }
+  return null;
+}

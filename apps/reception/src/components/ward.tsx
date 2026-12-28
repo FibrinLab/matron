@@ -58,8 +58,13 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
             Theatre{board?.theatre.bed ? `, Bed ${board.theatre.bed}` : ""}: <b>{light}</b>
           </p>
           <a className="button your-turn" href="#drill">
-            Make it worse yourself
+            Beat Matron
           </a>
+          {board && (
+            <a className="button" href="#round">
+              {board.mode === "live" ? "See her real round" : "See her round"}
+            </a>
+          )}
           <p className="round">{describeRound(board)}</p>
         </div>
         {board?.mode === "rehearsal" && (
@@ -69,9 +74,9 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         )}
       </header>
       <main>
-        <Drill />
         {board ? (
           <>
+            <RealRound board={board} />
             <div className="beds" id="beds">
               {board.beds.map((bed) => (
                 <Bed key={bed.bed} bed={bed} live={board.mode === "live"} onPrint={print} />
@@ -86,6 +91,12 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
             <p>The ward is being mopped. Matron hasn&apos;t done a round yet, and she won&apos;t be hurried by the likes of you.</p>
           </Window>
         )}
+
+        <div className="part practice" id="practice">
+          <h2>Practice: your turn</h2>
+          <p>Nothing here touches the real patients or GitHub. You choose the treatment, and Matron deals with the consequences.</p>
+        </div>
+        <Drill />
 
         <div className="pair pair-talk">
           <Handover board={board} />
@@ -114,8 +125,8 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
       </footer>
 
       <nav className="taskbar" aria-label="Ward">
-        <a href="#drill">Drill</a>
-        <a href="#beds">Beds</a>
+        <a href="#round">Round</a>
+        <a href="#drill">Beat her</a>
         {operated.length > 0 && <a href="#operation">Notes</a>}
         <a href="#handover">Handover</a>
         <a href="#visiting">Visit</a>
@@ -156,6 +167,30 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
             <small>A joke about software. Not a medical document.</small>
           </p>
         </article>
+      )}
+    </div>
+  );
+}
+
+/** What she did by herself, kept well apart from what visitors do for practice. */
+function RealRound({ board }: { board: BoardSnapshot }) {
+  const links = board.beds.flatMap((bed) => (!bed.private && bed.link ? [{ name: patientName(bed.repo).replace(/^./, (letter) => letter.toUpperCase()), ...bed.link }] : []));
+  return (
+    <div className="part real" id="round">
+      <h2>{board.mode === "live" ? "The real round" : "The round"}: Matron on her own</h2>
+      <p>
+        She examined these repos, chose who needed an operation and did it herself. {board.mode === "live" && "Claude wrote the treatments, and nobody told her what was wrong or what to do."}
+      </p>
+      {board.mode === "live" && links.length > 0 && (
+        <ul>
+          {links.map(({ name, kind, url }) => (
+            <li key={url}>
+              <a className="button on-github" href={url} rel="noreferrer">
+                {kind === "pull" ? `Her fix for ${name}, on GitHub` : `Her bleep about ${name}, on GitHub`}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

@@ -14,7 +14,7 @@ const FINDINGS: Record<string, string> = {
 };
 
 const OUTCOMES: Record<string, string> = {
-  RECOVERED: "Recovered",
+  RECOVERED: "Fix ready for review",
   REVERSED: "Made worse, and put back",
   REFERRED: "Referred to a human",
   NOT_REPRODUCED: "Well in theatre",
@@ -40,6 +40,8 @@ export function Bed({
     <Window title={`Bed ${bed.bed}: ${patientName(bed.repo)}`} className="bed" id={`bed-${bed.bed}`} tone={slug(bed.status)}>
       <div className="vitals">
         <div>
+          {/* The score was taken before the operation, so it isn't how the patient is now. */}
+          {operation?.outcome && <p className="arrived">Came in</p>}
           <p className={`status status-${slug(bed.status)}`}>{bed.status}</p>
           {mood && <p className={operation?.outcome ? `stamp stamp-${operation.outcome}` : "outcome"}>{mood}</p>}
         </div>
@@ -81,8 +83,8 @@ export function Bed({
       <div className="bed-actions">
         {bed.link &&
           (live ? (
-            <a className="button" href={bed.link.url} rel="noreferrer">
-              {bed.link.kind === "pull" ? "See the pull request" : "Answer the bleep"}
+            <a className="button on-github" href={bed.link.url} rel="noreferrer">
+              {bed.link.kind === "pull" ? "See her pull request on GitHub" : "See her bleep on GitHub"}
             </a>
           ) : (
             <span className="rehearsed">{bed.link.kind === "pull" ? "Pull request opened (rehearsal)" : "Owner bleeped (rehearsal)"}</span>

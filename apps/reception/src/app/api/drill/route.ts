@@ -1,4 +1,4 @@
-import { DrillRequest } from "@matron/shared";
+import { DRILL_REQUEST_LIMIT, DrillRequest } from "@matron/shared";
 import { DrillDesk } from "../../../lib/drills.ts";
 import { readOwnJson } from "../../../lib/request-body.ts";
 import { drillReport } from "../../../lib/store.ts";
@@ -14,7 +14,7 @@ export async function GET(): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const wanted = DrillRequest.safeParse(await readOwnJson(request, 200));
-  if (!wanted.success) return Response.json({ error: "That isn't on the list" }, { status: 400, headers });
-  return Response.json(await desk.start(await identifyVisitor(request), wanted.data.treatment), { headers });
+  const wanted = DrillRequest.safeParse(await readOwnJson(request, DRILL_REQUEST_LIMIT));
+  if (!wanted.success) return Response.json({ error: "That isn't a treatment" }, { status: 400, headers });
+  return Response.json(await desk.start(await identifyVisitor(request), wanted.data), { headers });
 }

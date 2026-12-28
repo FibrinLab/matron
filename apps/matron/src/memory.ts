@@ -295,9 +295,10 @@ export class Memory {
       SELECT count(*) AS drills,
         coalesce(sum(record ->> 'verdict' = 'worse'), 0) AS worse,
         coalesce(sum(record ->> 'step' = 'done'), 0) AS put_back,
-        coalesce(sum(record ->> 'step' = 'failed'), 0) AS failed
+        coalesce(sum(record ->> 'step' = 'failed'), 0) AS failed,
+        coalesce(sum(record ->> 'slipped' IS NOT NULL), 0) AS slipped
       FROM drills WHERE record ->> 'step' IN ('done', 'failed')`)!;
-    return { drills: row.drills as number, worse: row.worse as number, putBack: row.put_back as number, failed: row.failed as number };
+    return { drills: row.drills as number, worse: row.worse as number, putBack: row.put_back as number, failed: row.failed as number, slipped: row.slipped as number };
   }
 
   // Observations

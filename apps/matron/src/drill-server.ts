@@ -1,9 +1,7 @@
-// The one thing Reception may ask of Matron's Sprite: to start a drill from the fixed list, or to say how it's going.
+// The one thing Reception may ask of Matron's Sprite: to start a drill, or to say how it's going.
 import { type IncomingMessage, type Server, createServer } from "node:http";
-import { DrillRequest } from "@matron/shared";
+import { DRILL_REQUEST_LIMIT, DrillRequest } from "@matron/shared";
 import type { DrillRoom } from "./drill.ts";
-
-const MAX_BYTES = 200;
 
 export function createDrillServer(room: DrillRoom): Server {
   return createServer((request, response) => {
@@ -17,7 +15,7 @@ export function createDrillServer(room: DrillRoom): Server {
       .then((body) => {
         const wanted = DrillRequest.safeParse(body);
         if (!wanted.success) return reply(400, { error: "That isn't on the list" });
-        const report = room.start(wanted.data.treatment);
+        const report = room.start(wanted.data);
         reply(report.refusal === null ? 202 : 409, report);
       })
       .catch(() => reply(400, { error: "That can't be read" }));
@@ -29,7 +27,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BYTES) throw new Error("Too large");
+    if (size > DRILL_REQUEST_LIMIT) throw new Error("Too large");
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));

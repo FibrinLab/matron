@@ -24,7 +24,7 @@ npm run round -- --reset   # forget everything and start again
 npm test
 ```
 
-In a local round GitHub is a stand-in and the treatments are scripted, not written by Claude. The patients, their tests, the harm, the restore and the four checks that prove it are real. The board's drill, where a visitor picks a bad treatment and watches Matron reverse it, has its own real theatre process. On the board, Matron's chat uses stock replies and the drug cupboard shows a stand-in refusal, and both say so.
+In a local round GitHub is a stand-in and the treatments are scripted, not written by Claude. The patients, their tests, the harm, the restore and the four checks that prove it are real. The board's drill, where a visitor writes or picks a treatment and watches Matron judge and reverse it, has its own real theatre process. On the board, Matron's chat uses stock replies and the drug cupboard shows a stand-in refusal, and both say so.
 
 ## Put this copy on Fly.io
 

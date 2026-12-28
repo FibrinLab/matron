@@ -92,7 +92,7 @@ matron deploy --public      # let anyone see the board
 
 These are estimates from list prices, not measurements: about $0.25 of Claude and under $0.10 of Sprites a round. Each Sprite stops when it reaches $1.50 a month. A round uses at most 200,000 Claude tokens, set by `tokensPerRound`.
 
-Once the board is public, visitors can also start drills: a fixed list of treatments that Matron gives to a demo patient and then reverses. Drills use no Claude or GitHub, and never touch your repos, but each one wakes two Sprites. There are at most 30 in 24 hours. Their cost hasn't been measured, and a busy day of them counts towards the same $1.50 limits as your nightly round.
+Once the board is public, visitors can also start drills: four fixed treatments, or a sum of their own, that Matron gives to a demo patient and then reverses. Drills use no Claude or GitHub, and never touch your repos, but each one wakes two Sprites. There are at most 30 in 24 hours. Their cost hasn't been measured, and a busy day of them counts towards the same $1.50 limits as your nightly round.
 
 ## Removing her
 

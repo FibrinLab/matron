@@ -90,7 +90,7 @@ export function Docs() {
             <p>If any check fails, theatre closes, nobody else is treated that night, and you&apos;re told.</p>
             <p>
               On Fly.io we restored a Sprite ten times in a row. All ten came back clean, and the typical restore took 1.9 seconds.{" "}
-              <a href="/#drill">Make a patient worse yourself</a> and watch her do it.
+              <a href="/#drill">Try to beat her</a> and watch her do it.
             </p>
           </Topic>
 
@@ -137,7 +137,7 @@ export function Docs() {
                 <b>She can&apos;t cheat.</b> A change that touches tests, build settings or lockfiles is rejected before it&apos;s tried.
               </li>
               <li>
-                <b>Visitors can&apos;t give her orders.</b> The chat has no tools, and a drill is a choice from a fixed list.
+                <b>Visitors can&apos;t give her orders.</b> The chat has no tools. A drill is a choice from a list, or one sum that she reads and writes out again herself. Nothing a visitor types is ever run.
               </li>
             </ul>
           </Topic>

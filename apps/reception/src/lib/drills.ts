@@ -1,6 +1,6 @@
-// Reception's side of a drill: passes a choice from the fixed list to Matron, and remembers the last answer
+// Reception's side of a drill: passes a visitor's treatment to Matron, and remembers the last answer
 // so that looking at the page never wakes her.
-import { type DrillId, DrillReport } from "@matron/shared";
+import { DrillReport, type DrillRequest } from "@matron/shared";
 
 const HOUR_MS = 60 * 60_000;
 export const DRILL_LIMITS = { perVisitor: 5, visitorWindowMs: HOUR_MS, visitors: 2_000, freshMs: 700 } as const;
@@ -41,7 +41,7 @@ export class DrillDesk {
     return this.#asking;
   }
 
-  async start(visitor: string, treatment: DrillId): Promise<DrillAnswer> {
+  async start(visitor: string, request: DrillRequest): Promise<DrillAnswer> {
     if (!this.#matron) return { state: "closed", report: null };
     const now = this.#now();
     const visits = (this.#visits.get(visitor) ?? []).filter((at) => now - at < DRILL_LIMITS.visitorWindowMs);
@@ -49,19 +49,19 @@ export class DrillDesk {
     this.#visits.delete(visitor);
     if (this.#visits.size >= DRILL_LIMITS.visitors) this.#visits.delete(this.#visits.keys().next().value!);
     this.#visits.set(visitor, visits);
-    const answer = await this.#ask("POST", treatment);
+    const answer = await this.#ask("POST", request);
     // Only a drill that started counts against the visitor.
     if (answer.state === "open" && answer.report?.refusal === null) visits.push(now);
     this.#asking = null;
     return answer;
   }
 
-  async #ask(method: "GET" | "POST", treatment?: DrillId): Promise<DrillAnswer> {
+  async #ask(method: "GET" | "POST", request?: DrillRequest): Promise<DrillAnswer> {
     try {
       const response = await this.#fetch(`${this.#matron}/drills`, {
         method,
         signal: AbortSignal.timeout(20_000),
-        ...(treatment ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ treatment }) } : {}),
+        ...(request ? { headers: { "content-type": "application/json" }, body: JSON.stringify(request) } : {}),
       });
       // 409 is a refusal with a reason, and still a report.
       if (!response.ok && response.status !== 409) throw new Error(`Matron answered ${response.status}`);

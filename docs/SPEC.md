@@ -100,7 +100,7 @@ flowchart LR
     M -- "grant: checkpoint and restore" --> T
     M -- "sanitised board snapshot" --> R
     M --> GW
-    R -- "name of a drill, nothing else" --> M
+    R -- "name of a drill, or one sum" --> M
     R -- "chat only" --> GW
     GW --> GH["GitHub"]
     GW --> AN["Claude"]
@@ -127,13 +127,13 @@ flowchart LR
 | `ward-to-board` | `intake` | `ward-supervisor` | `front-desk` |
 | `desk-to-drills` | `drills` | `front-desk` | `ward-supervisor` |
 
-No grant starts at `theatre`, so it can't call anything. `front-desk` has one grant, for a service that accepts the name of a drill from a fixed list (section 11).
+No grant starts at `theatre`, so it can't call anything. `front-desk` has one grant, for a service that accepts the name of a drill or a visitor's sum (section 11).
 
 ### Design decisions worth defending
 
 1. **Theatre has no connectors.** It runs code we don't trust, so it holds nothing worth stealing.
 2. **Matron holds the restore button, but no key.** The platform checks her grant on every call. There is no Sprites token on any disk.
-3. **Reception can ask Matron for one thing.** Matron pushes board updates out. The other way, the drill service takes one of four fixed names and nothing else. A visitor who fully compromises Reception can start drills, up to the daily limit, and still has no route to GitHub, Claude, theatre or the patients' records.
+3. **Reception can ask Matron for one thing.** Matron pushes board updates out. The other way, the drill service takes one of four fixed names, or one sum, and nothing else. A visitor who fully compromises Reception can start drills, up to the daily limit, and still has no route to GitHub, Claude, theatre or the patients' records.
 4. **Untrusted code never runs while a network is available to it.** See section 7.
 5. **The verdict is code, not opinion.** Claude proposes and never marks its own work.
 
@@ -602,13 +602,15 @@ A visitor picks a treatment, and Matron gives it to a demo patient in theatre, j
 | Cut it off | Sprout | Worse: nothing can load the function |
 | Kind words | Sprout | No change |
 | Do it properly | Pudding | Better, and undone anyway because it's a drill |
+| Your own sum | Pudding | Whatever the tests say, and undone anyway |
 
 - **It's the real thing.** Drills use the same verdict, patch checks, restore and four proofs as a round. GitHub and Claude take no part, so drills work before the connectors do.
-- **No visitor's code runs.** The request holds an ID from the list in `packages/shared/src/drill.ts`. The edits themselves live there too, and the page shows them.
+- **No visitor's code runs as typed.** The request holds an ID from the list in `packages/shared/src/drill-list.ts`, or one sum of up to 80 characters. `readFormula` reads the sum into a tree that can only hold numbers, `pence`, `+ - * / %`, brackets and seven of `Math`'s functions. Matron writes a new line of code from the tree, and that is what goes to theatre.
+- **Beating her.** Passing the tests isn't the same as being right. For Pudding we know every right answer, so after a "better" verdict Matron also tries the sum on every price up to £100. If one is wrong, the page says that the visitor got past her, and counts it. She can't do this for real patients, which is why a person reads every pull request.
 - **One lock.** A drill holds the round's lock, so neither can walk in on the other. A drill is refused during a round, and a round waits for a drill to finish.
 - **Separate records.** Drills have their own table. They never touch admissions, treatments, the handover or the board, so the hospital picture doesn't act them out.
 - **Limits.** One at a time, 5 an hour for each visitor, and 30 in any 24 hours, counted on Matron's own disk. Everyone can watch the one in progress. Looking at the page only wakes Matron while a drill is running.
-- **Failures count.** The page shows how many drills there have been, how many did harm, how many were put back with proof, and how many failed.
+- **Failures count.** The page shows how many drills there have been, how many did harm, how many were put back with proof, how many got past her, and how many failed.
 
 If theatre can't be shown to be clean after a drill, it's marked `OUT OF SERVICE`, as it would be after an operation, until the next night's round has cleaned it.
 
@@ -725,7 +727,7 @@ If a public repo of yours has a genuine failing `node:test` build, add it as Bed
 | Matron merges something harmful | The four controls in section 9 | None known |
 | Visitor talks Matron into misbehaving | No tools and no private data in the chat | She says something silly in public |
 | Visitor runs up a bill | Message caps, a daily limit on drills, a separate key with its own spend limit, a Sprite spend limit | A small, capped cost |
-| Visitor uses drills to reach the ward | The service takes a fixed name and rejects anything else. It holds the round's lock, and never touches GitHub, Claude or the patients' records | Drills can use up the day's allowance, or make a round wait a minute |
+| Visitor uses drills to reach the ward | The service takes a fixed name or one sum, and rejects anything else. It holds the round's lock, and never touches GitHub, Claude or the patients' records | Drills can use up the day's allowance, or make a round wait a minute |
 | Private repo names leak | Snapshot built from an allowlist. Version 1 treats public repos only | None known |
 | Someone posts a fake board | `intake` is private and granted to `matron` only | None known |
 
