@@ -24,18 +24,28 @@ jobs:
   # Only the public page. The Sprites are deployed by hand, because their addresses live in deploy.local.json.
   deploy-page:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: deploy-page
     steps:
+      - name: Is there a Cloudflare token?
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "found=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Not deployed. Add a CLOUDFLARE_API_TOKEN secret to turn this on."; fi
       - uses: actions/checkout@v7
+        if: steps.token.outputs.found
       - uses: actions/setup-node@v7
+        if: steps.token.outputs.found
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: steps.token.outputs.found
       - run: npm run front:deploy
+        if: steps.token.outputs.found
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

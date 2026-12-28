@@ -49,7 +49,7 @@ npm run front:pass -- https://matron.<your-subdomain>.workers.dev    # gives Clo
 npm run deploy -- --public --reception                               # Reception's address opens, but only to that pass
 ```
 
-Set `RECEPTION_URL` in `apps/front/wrangler.jsonc` to your own Reception first. After that, `npm run front:deploy` is all a change to the page needs. On GitHub, every push to `main` that passes its tests does this for you, once the repository has a `CLOUDFLARE_API_TOKEN` secret and a `CLOUDFLARE_ACCOUNT_ID` variable. The token only needs to edit Workers.
+Set `RECEPTION_URL` in `apps/front/wrangler.jsonc` to your own Reception first. After that, `npm run front:deploy` is all a change to the page needs. On GitHub, every push to `main` that passes its tests does this for you, once the repository has a `CLOUDFLARE_API_TOKEN` secret. The token only needs to edit Workers, on one account.
 
 Cloudflare keeps a copy of the board and the last drill, so looking at the page rarely wakes a Sprite, and the page stays up if one can't be reached. The daily limits on drills and chat are still enforced on the Sprites.
 
