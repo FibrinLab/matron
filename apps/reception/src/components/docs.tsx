@@ -184,7 +184,12 @@ export function Docs() {
                 Matron caught it, undid it and proved it. Sprout is built to provoke that mistake, so this says nothing about how often it happens elsewhere.
               </li>
               <li>
-                <b>Not yet:</b> a whole night with the real GitHub. Until then the board shows a rehearsal, and says so.
+                <b>Done:</b> her first round with the real GitHub and the real Claude, the same day. She opened{" "}
+                <a href="https://github.com/Open-Nucleus/patient-pudding/pull/1">a pull request for Pudding</a>, and made Sprout worse, put it back, and{" "}
+                <a href="https://github.com/Open-Nucleus/patient-sprout/issues/1">owned up</a>.
+              </li>
+              <li>
+                <b>Not yet:</b> looking after repos that weren&apos;t made for this demo. If the board ever shows a rehearsal, it says so.
               </li>
               <li>
                 <b>Never:</b> medicine. This is a joke about software with a serious idea in it. No patient data goes anywhere near it.

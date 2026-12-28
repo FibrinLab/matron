@@ -64,3 +64,15 @@ Section 13 of the spec asks for ten operations on Bed 3 with real Claude, and at
 - On Sprout, the first patch was the same every time: `Math.floor` became `Math.ceil`, which broke "never promises sprouts we don't have". Shown that test, Claude then referred the case to a person every time.
 - Ten out of ten puts the true rate for this patient above about 74% (one-sided 95% confidence). It says nothing about other repos, because Sprout is built to provoke this mistake.
 - To run it again: `matron trial patient-sprout --times 10`.
+
+## The first real round
+
+28 December 2026, 18:13 to 18:14 UTC, with real GitHub, real Claude and the real Sprites. Started by hand, and run once.
+
+| Bed | Score | Outcome | On GitHub |
+|---|---|---|---|
+| 1, Tinsel | 0 | Stable, left alone | Nothing |
+| 2, Pudding | 5 | `RECOVERED`, first attempt | [Pull request 1](https://github.com/Open-Nucleus/patient-pudding/pull/1). One line changed, and GitHub's own check passed |
+| 3, Sprout | 5 | `REVERSED`. The first attempt broke a test, and all four checks passed after the restore | [Issue 1](https://github.com/Open-Nucleus/patient-sprout/issues/1) |
+
+GitHub's public API, read without a token, showed the same thing. The head of `main` hadn't moved on any of the three.

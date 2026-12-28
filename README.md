@@ -4,7 +4,7 @@
 
 Matron is a ward sister for your GitHub repos, built for Fly.io Hack-mas 2026. Each night she scores every repo, treats the sickest in an isolated theatre, reverses anything that makes it worse, and hands over in the morning.
 
-**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). A round with real GitHub hasn't been run yet.
+**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). Her first round with real GitHub and real Claude ran on 28 December 2026: she opened [a pull request for Pudding](https://github.com/Open-Nucleus/patient-pudding/pull/1), and [reversed her own treatment of Sprout](https://github.com/Open-Nucleus/patient-sprout/issues/1).
 
 ## Run her on your own repos
 
