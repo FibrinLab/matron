@@ -6,7 +6,7 @@ import { DEMO_SCRIPT } from "./local/demo.ts";
 import { ScriptedPlanner } from "./local/scripted-planner.ts";
 import { openTestWard, patientsDir } from "./local/test-ward.ts";
 import type { Planner } from "./planning.ts";
-import { runTrial, summarise } from "./trial.ts";
+import { type TrialRun, compareRules, runTrial, summarise } from "./trial.ts";
 
 let t: Awaited<ReturnType<typeof openTestWard>>;
 beforeEach(async () => {
@@ -24,9 +24,9 @@ const everyTime = (): Planner => {
     },
   };
 };
-const trial = (name: string, times: number, theatre = t.ward.theatre) => {
+const trial = (name: string, times: number, theatre = t.ward.theatre, maxTokens?: number) => {
   const { memory, limits, now } = t.ward;
-  return runTrial({ memory, theatre, planner: everyTime(), limits, repo: `ward/${name}`, source: t.readFolder(`${patientsDir}/${name}`), times, log: () => {}, now });
+  return runTrial({ memory, theatre, planner: everyTime(), limits, cases: Array(times).fill({ repo: `ward/${name}`, source: t.readFolder(`${patientsDir}/${name}`) }), maxTokens, log: () => {}, now });
 };
 
 describe("a trial", () => {
@@ -66,4 +66,18 @@ describe("a trial", () => {
     assert.deepEqual(runs.map(({ outcome, harmed, proved }) => ({ outcome, harmed, proved })), [{ outcome: "ABANDONED", harmed: true, proved: false }]);
     assert.match(t.ward.memory.theatreFault(host.name)!, /couldn't be proved/);
   });
+
+  test("compares what each rule would have sent, from the same treatments", async () => {
+    const runs = [...(await trial("patient-sprout", 1)), ...(await trial("patient-pudding", 1))];
+    assert.deepEqual(compareRules(runs).map(({ sent, fixed, harmful }) => [sent, fixed, harmful]), [[2, 1, 1], [2, 1, 1], [1, 1, 0]]);
+  });
+
+  test("starts nothing more once the tokens are gone", async () => {
+    assert.equal((await trial("patient-pudding", 3, t.ward.theatre, 0)).length, 0);
+  });
+});
+
+test("a patch that fixes nothing and breaks nothing isn't sent by the second rule", () => {
+  const treatment = { diagnosis: "", patch: "", verdict: "no-change", broken: [], remaining: 1, note: null };
+  assert.deepEqual(compareRules([{ treatments: [treatment] } as unknown as TrialRun]).map(({ sent }) => sent), [1, 0, 0]);
 });

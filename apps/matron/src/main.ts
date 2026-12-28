@@ -6,7 +6,7 @@
 //   node matron.mjs trial patient-sprout --times 10   operate on a demo patient over and over. Never touches GitHub
 //   node matron.mjs three patient-mincepie   ask Claude for three treatments, and try them at the same time. Never touches GitHub
 //   node matron.mjs drills           answer Reception's requests for drills. Needs no GitHub or Claude
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -27,13 +27,13 @@ import { readSettings } from "./settings.ts";
 import { buildSnapshot } from "./snapshot.ts";
 import { SpriteTheatreHost } from "./sprite-host.ts";
 import { runThree } from "./three-trial.ts";
-import { runTrial, summarise } from "./trial.ts";
+import { type TrialCase, compareRules, runTrial, summarise } from "./trial.ts";
 import { TrioTheatre } from "./trio-theatre.ts";
 import { DEFAULT_LIMITS, type Ward } from "./ward.ts";
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { fresh: { type: "boolean", default: false }, now: { type: "boolean", default: false }, times: { type: "string", default: "10" } },
+  options: { fresh: { type: "boolean", default: false }, now: { type: "boolean", default: false }, times: { type: "string", default: "10" }, "max-tokens": { type: "string" } },
 });
 const command = positionals[0];
 if (command !== "round" && command !== "check" && command !== "drills" && command !== "trial" && command !== "three") {
@@ -77,8 +77,13 @@ async function work(command: "round" | "check" | "trial" | "three"): Promise<voi
   } else if (command === "trial" || command === "three") {
     const patient = positionals[1] ?? "";
     const times = Number(values.times);
-    if (!/^patient-[a-z]+$/.test(patient) || !existsSync(`${here}patients/${patient}`)) throw new Error("Name one of the demo patients, such as patient-sprout");
-    if (command === "three") return void (await threeOpinions(patient));
+    // Real past bugs from other people's repos, found by scripts/outside-cases.ts and copied here by hand.
+    const outside = patient === "outside";
+    if (!outside && (!/^patient-[a-z]+$/.test(patient) || !existsSync(`${here}patients/${patient}`))) throw new Error("Name one of the demo patients, such as patient-sprout, or outside");
+    if (command === "three") {
+      if (outside) throw new Error("Three theatres are for the demo patients");
+      return void (await threeOpinions(patient));
+    }
     if (!Number.isInteger(times) || times < 1 || times > 20) throw new Error("--times has to be from 1 to 20. Every run costs Claude tokens");
     const memory = new Memory(`${here}ward.sqlite`);
     try {
@@ -86,10 +91,20 @@ async function work(command: "round" | "check" | "trial" | "three"): Promise<voi
       const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
       const limits = { ...DEFAULT_LIMITS, tokensPerRound: config.tokensPerRound };
       const planner = new ClaudePlanner(claude, config.models.treatment);
-      const runs = await runTrial({ memory, theatre, copier, planner, limits, repo: `trial/${patient}`, source: readFolder(`${here}patients/${patient}`), times, log });
+      const cases: TrialCase[] = outside
+        ? readdirSync(`${here}outside`).filter((name) => name.endsWith(".json")).sort().map((name) => JSON.parse(readFileSync(`${here}outside/${name}`, "utf8")))
+        : Array(times).fill({ repo: `trial/${patient}`, source: readFolder(`${here}patients/${patient}`) });
+      const maxTokens = values["max-tokens"] === undefined ? undefined : Number(values["max-tokens"]);
+      if (outside && !(maxTokens! > 0)) throw new Error("Say how many Claude tokens this may use, with --max-tokens");
+      const runs = await runTrial({
+        memory, theatre, planner, limits, cases, maxTokens, log,
+        // One treatment at a time on outside repos, so that every rule is compared on the same treatments.
+        copier: outside ? null : copier,
+      });
       mkdirSync(`${here}trials`, { recursive: true });
       const file = `${here}trials/${patient}-${startedAt.replaceAll(":", "")}.json`;
       writeFileSync(file, JSON.stringify({ patient, model: config.models.treatment, theatre: theatre.host.name, startedAt, runs }, null, 2));
+      if (outside) console.table(compareRules(runs));
       console.log(`\n${summarise(runs)}\nEvery detail is in ${file}`);
     } finally {
       memory.close();
