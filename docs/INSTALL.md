@@ -11,7 +11,7 @@ npm install -g matron-ward
 matron demo
 ```
 
-If you were given a file instead, use `npm install -g ./matron-ward-0.1.0.tgz`.
+If you were given a file instead, use `npm install -g ./matron-ward-0.1.1.tgz`.
 
 The demo opens a board at http://localhost:8080 and rehearses a round on three small repos. Add `--port 9000` if 8080 is taken. It has been tested on macOS and Linux, but not on Windows.
 
@@ -90,6 +90,14 @@ matron deploy --public      # let anyone see the board
 
 To see how she behaves with real Claude before you trust her with a repo, run `matron trial patient-sprout --times 3`. She operates on a demo patient that can't be cured, and counts how often she catches the harm and undoes it. It uses your Claude key and never touches GitHub.
 
+### Three theatres at once
+
+Optional. Set `"theatresAtOnce": 3` in `ward.config.json` and deploy again. Matron then copies theatre for a difficult patient, tries three treatments side by side and keeps the safest one.
+
+- It needs a Fly.io plan with room for six Sprites. The Free plan allows three, so leave this at 1 there.
+- Matron gets permission to copy and destroy Sprites labelled `theatre`. She gets no other permission from it, so don't put that label on anything of your own.
+- Each round costs more, because there are more treatments and more Sprites.
+
 ## What it costs
 
 These are estimates from list prices, not measurements: about $0.25 of Claude and under $0.10 of Sprites a round. Each Sprite stops when it reaches $1.50 a month. A round uses at most 200,000 Claude tokens, set by `tokensPerRound`.
@@ -104,4 +112,4 @@ fly sprites destroy theatre-1 -o your-fly-org
 fly sprites destroy reception -o your-fly-org
 ```
 
-This deletes her memory for good. Then delete the connectors in the Fly.io dashboard, and revoke her token on GitHub.
+If you used three theatres, check `fly sprites list -o your-fly-org` for copies that are still there. Destroying `matron` deletes her memory for good. Then delete the connectors in the Fly.io dashboard, and revoke her token on GitHub.

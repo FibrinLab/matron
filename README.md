@@ -63,7 +63,7 @@ Cloudflare keeps a copy of the board and the last drill, so looking at the page 
 
 ```sh
 npm run package                                             # builds release/matron-ward-<version>.tgz
-npx --package ./release/matron-ward-0.1.0.tgz matron demo   # try it as a stranger would
+npx --package ./release/matron-ward-0.1.1.tgz matron demo   # try it as a stranger would
 ```
 
 The version comes from the root `package.json`. Publishing is `npm publish ./release/matron-ward-<version>.tgz`, by hand.
