@@ -143,7 +143,9 @@ mkdir /srv/theatre/data`;
     };
     // The first rule restarts the Sprite, so it goes on before the checkpoint and not after.
     setPolicy(THEATRE, "npm-only", NPM_ONLY);
-    register(THEATRE, "theatre", 8080, env, [node, "/srv/theatre/theatre.mjs"]);
+    // A service doesn't get the login shell's settings, and without this one npm refuses every download.
+    const certificate = flags.dryRun ? "" : inside(THEATRE, 'printf %s "${NODE_EXTRA_CA_CERTS:-}"');
+    register(THEATRE, "theatre", 8080, certificate ? { ...env, NODE_EXTRA_CA_CERTS: certificate } : env, [node, "/srv/theatre/theatre.mjs"]);
     // Registering the same command doesn't restart it, and the program may be new.
     fly("services", "restart", THEATRE, "theatre", "-o", org);
     // No `exit` here: it runs the login shell's logout file, which fails under `set -e`.

@@ -90,7 +90,7 @@ export class LocalTheatreHost implements ForkingHost {
 
   async #start(): Promise<void> {
     const child = spawn(process.execPath, [this.#entry], {
-      env: { PATH: process.env.PATH ?? "", THEATRE_ROOT: this.#disk, PORT: "0", ...this.#env },
+      env: { PATH: process.env.PATH ?? "", THEATRE_ROOT: this.#disk, PORT: "0", ...(process.env.NODE_EXTRA_CA_CERTS ? { NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS } : {}), ...this.#env },
       stdio: ["ignore", "pipe", "inherit"],
     });
     this.#process = child;

@@ -85,8 +85,11 @@ async function withScratch<T>(sandbox: Sandbox | null, use: (dir: string) => Pro
 export async function install(workspace: string): Promise<void> {
   if (!existsSync(join(workspace, "package-lock.json"))) throw new Error("There is no package-lock.json");
   await withScratch(null, async (scratch) => {
+    // A Sprite that may only reach npm gets there through Fly's own certificate, which npm has to be told to trust.
+    const { NODE_EXTRA_CA_CERTS } = process.env;
+    const env = patientEnv(scratch, NODE_EXTRA_CA_CERTS ? { NODE_EXTRA_CA_CERTS } : {});
     const args = ["ci", "--ignore-scripts", "--no-audit", "--no-fund"];
-    const result = await run("npm", args, workspace, patientEnv(scratch), INSTALL_TIMEOUT_MS);
+    const result = await run("npm", args, workspace, env, INSTALL_TIMEOUT_MS);
     if (result.timedOut) throw new Error("npm ci timed out");
     if (result.exitCode !== 0) throw new Error(`npm ci failed with exit code ${result.exitCode}:\n${result.logTail}`);
   });

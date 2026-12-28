@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, before, beforeEach, describe, test } from "node:test";
@@ -8,6 +8,7 @@ import type { RepoFile } from "@matron/shared";
 import { countTests, matchesBaseline, readBaseline } from "@matron/shared";
 import { TheatreClient, TheatreError } from "./client.ts";
 import { LocalTheatreHost } from "./local-host.ts";
+import { install, runTests } from "./test-runner.ts";
 
 const patients = fileURLToPath(new URL("../../../patients", import.meta.url));
 
@@ -128,6 +129,27 @@ describe("test results", () => {
     ]);
     assert.ok(run.tests.some(({ id }) => id.endsWith("env false")));
   });
+});
+
+test("npm is told which certificate to trust, and the patient's own tests aren't", async () => {
+  const work = mkdtempSync(join(tmpdir(), "matron-install-"));
+  const { PATH, NODE_EXTRA_CA_CERTS } = process.env;
+  try {
+    mkdirSync(join(work, "bin"));
+    writeFileSync(join(work, "bin/npm"), '#!/bin/sh\necho "$1 [$NODE_EXTRA_CA_CERTS]" >> seen.txt\n');
+    chmodSync(join(work, "bin/npm"), 0o755);
+    writeFileSync(join(work, "package-lock.json"), "{}");
+    process.env.PATH = `${join(work, "bin")}:${PATH}`;
+    process.env.NODE_EXTRA_CA_CERTS = "/some/bundle.pem";
+    await install(work);
+    await runTests(work, testTimeoutMs);
+    assert.equal(readFileSync(join(work, "seen.txt"), "utf8"), "ci [/some/bundle.pem]\ntest []\n");
+  } finally {
+    process.env.PATH = PATH;
+    if (NODE_EXTRA_CA_CERTS === undefined) delete process.env.NODE_EXTRA_CA_CERTS;
+    else process.env.NODE_EXTRA_CA_CERTS = NODE_EXTRA_CA_CERTS;
+    rmSync(work, { recursive: true, force: true });
+  }
 });
 
 describe("refusals", () => {
