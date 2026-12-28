@@ -181,6 +181,7 @@ details ul { padding-left: 22px; }
 /* The walk-in clinic */
 .clinic .window-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 20px; }
 .clinic-door, .clinic-result, .clinic form { display: grid; gap: 12px; align-content: start; }
+.clinic-door { position: sticky; top: 16px; }
 .clinic form { gap: 6px; }
 .clinic label { font-weight: bold; }
 .clinic form div { display: flex; gap: 8px; }
@@ -188,9 +189,18 @@ details ul { padding-left: 22px; }
 .clinic ::placeholder { color: #595959; }
 .clinic-trouble { font-weight: bold; color: #a80018; }
 .clinic-trouble:empty { display: none; }
+.clinic-sheet { background: #fff; box-shadow: var(--sunken); padding: 14px; display: grid; gap: 12px; }
+.clinic-form { font-weight: bold; border-bottom: 3px solid #111; padding-bottom: 8px; }
+.clinic-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.clinic-copied:empty { display: none; }
+.clinic-copied { font-weight: bold; }
+.clerking { display: grid; gap: 2px; }
+.clerking dt { font: 700 18px/1.3 var(--heading); margin-top: 8px; }
+.clerking dd { margin: 0; overflow-wrap: anywhere; }
+.clerking ol { margin: 0; padding-left: 24px; }
 .clinic-result h3 { font-size: 23px; overflow-wrap: anywhere; }
 .clinic-result a { color: var(--navy); }
-.clinic-findings { list-style: none; padding: 10px 12px; background: #fff; box-shadow: var(--sunken); display: grid; gap: 6px; }
+.clinic-findings { list-style: none; padding: 12px 0 0; border-top: 2px dashed #808080; display: grid; gap: 6px; }
 .clinic-findings li { display: flex; justify-content: space-between; gap: 12px; }
 
 /* Two rows of two. Each pair is the same height, and long things scroll inside */
@@ -348,6 +358,7 @@ footer .led { font-size: 24px; vertical-align: middle; }
   /* A box that scrolls inside a page that scrolls catches thumbs */
   .handover .window-body { max-height: none; }
   .chat-log { height: 230px; }
+  .clinic-door { position: static; }
   .big-red { width: 150px; }
   .bleep p { min-height: 2.8em; }
 
@@ -376,4 +387,10 @@ footer .led { font-size: 24px; vertical-align: middle; }
   .discharge dl { display: grid; grid-template-columns: 8em 1fr; gap: 4px; margin: 16px 0; }
   .discharge dd { margin: 0; }
   .discharge p { margin-top: 10px; }
+  .certificate { border: 6px double #000; padding: 28px; }
+  .certificate :is(h1, h2) { text-align: center; }
+  .certificate .certified { font: 700 20pt/1.3 Georgia, serif; overflow-wrap: anywhere; }
+  .discharge .clerking { display: block; }
+  .certificate dt { font: 700 12pt/1.4 Georgia, serif; margin-top: 8px; }
+  .certificate blockquote { margin: 16px 0; font: italic 15pt/1.4 Georgia, serif; }
 }

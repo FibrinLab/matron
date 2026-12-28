@@ -1,7 +1,7 @@
 "use client";
 
 import type { BoardSnapshot, PublicBed } from "@matron/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { notices } from "../lib/notices.ts";
 import { harmDone } from "../lib/sayings.ts";
@@ -26,10 +26,10 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
   const board = useBoard(initial);
   const [calm, setCalm] = useState(false);
   const still = useStill(calm);
-  const [printing, setPrinting] = useState<number | null>(null);
-  const print = useCallback((bed: number) => {
-    // The page has to show the summary before the browser takes its picture.
-    flushSync(() => setPrinting(bed));
+  const [printing, setPrinting] = useState<ReactNode>(null);
+  const print = useCallback((page: ReactNode) => {
+    // The page has to show the document before the browser takes its picture.
+    flushSync(() => setPrinting(page));
     window.print();
     setPrinting(null);
   }, []);
@@ -37,7 +37,6 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
   const light = board?.theatre.light ?? "VACANT";
   // One set of operation notes is enough for a page: the first bed that was harmed.
   const operated = board?.beds.filter((bed) => !bed.private && harmDone(bed) !== null).slice(0, 1) as PublicBed[] | undefined ?? [];
-  const printed = board?.beds.find((bed) => bed.bed === printing);
   return (
     <div className={calm ? "ward calm" : "ward"} data-printing={printing !== null}>
       <header className="hospital">
@@ -80,7 +79,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
             <RealRound board={board} />
             <div className="beds" id="beds">
               {board.beds.map((bed) => (
-                <Bed key={bed.bed} bed={bed} live={board.mode === "live"} onPrint={print} />
+                <Bed key={bed.bed} bed={bed} live={board.mode === "live"} onPrint={() => !bed.private && print(<Summary bed={bed} board={board} />)} />
               ))}
             </div>
             {operated.map((bed) => (
@@ -98,7 +97,7 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
           <p>Nothing here touches the real patients or GitHub. You choose the treatment, and Matron deals with the consequences.</p>
         </div>
         <Drill />
-        <Clinic />
+        <Clinic onPrint={print} />
 
         <div className="pair pair-talk">
           <Handover board={board} />
@@ -138,39 +137,43 @@ export function Ward({ initial, visitor }: { initial: BoardSnapshot | null; visi
         </button>
       </nav>
 
-      {printed && !printed.private && board && (
-        <article className="discharge">
-          <h1>St Sprite&apos;s General Hospital</h1>
-          <h2>Discharge summary</h2>
-          <dl>
-            <dt>Patient</dt>
-            <dd>{printed.repo}</dd>
-            <dt>Bed</dt>
-            <dd>{printed.bed}</dd>
-            <dt>Round</dt>
-            <dd>{board.round?.id}</dd>
-            <dt>Condition</dt>
-            <dd>
-              {printed.status}, REWS {printed.total ?? "not known"}
-            </dd>
-          </dl>
-          {board.handover?.entries
-            .find((entry) => entry.bed === printed.bed)
-            ?.lines.map(({ heading, text }) => (
-              <p key={heading}>
-                <b>{heading}:</b> {text}
-              </p>
-            ))}
-          <p>
-            <i>{printed.note}</i>
-          </p>
-          <p>Signed, Matron</p>
-          <p>
-            <small>A joke about software. Not a medical document.</small>
-          </p>
-        </article>
-      )}
+      {printing && <article className="discharge">{printing}</article>}
     </div>
+  );
+}
+
+function Summary({ bed, board }: { bed: PublicBed; board: BoardSnapshot }) {
+  return (
+    <>
+      <h1>St Sprite&apos;s General Hospital</h1>
+      <h2>Discharge summary</h2>
+      <dl>
+        <dt>Patient</dt>
+        <dd>{bed.repo}</dd>
+        <dt>Bed</dt>
+        <dd>{bed.bed}</dd>
+        <dt>Round</dt>
+        <dd>{board.round?.id}</dd>
+        <dt>Condition</dt>
+        <dd>
+          {bed.status}, REWS {bed.total ?? "not known"}
+        </dd>
+      </dl>
+      {board.handover?.entries
+        .find((entry) => entry.bed === bed.bed)
+        ?.lines.map(({ heading, text }) => (
+          <p key={heading}>
+            <b>{heading}:</b> {text}
+          </p>
+        ))}
+      <p>
+        <i>{bed.note}</i>
+      </p>
+      <p>Signed, Matron</p>
+      <p>
+        <small>A joke about software. Not a medical document.</small>
+      </p>
+    </>
   );
 }
 

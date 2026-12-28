@@ -120,7 +120,7 @@ export function Docs() {
             </p>
             <p>
               Bring any public repo to the <a href="/#clinic">walk-in clinic</a> and it gets the same score, from the same code. Your browser reads GitHub directly, and
-              nothing is run or changed.
+              nothing is run or changed. The clerking is written by ordinary code, not Claude.
             </p>
             <p>If GitHub can&apos;t be reached, the board says &ldquo;obs overdue&rdquo;. She never writes down a zero she didn&apos;t measure.</p>
           </Topic>

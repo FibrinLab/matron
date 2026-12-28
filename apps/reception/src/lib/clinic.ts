@@ -1,5 +1,5 @@
 // The walk-in clinic. The visitor's own browser asks GitHub, so Matron's token and Sprites aren't involved.
-import { type Finding, type Observations, type Rews, type WorkflowRun, scoreRews, takeObservations } from "@matron/shared";
+import { type Observations, type Rews, type WorkflowRun, scoreRews, takeObservations } from "@matron/shared";
 
 const PAGE = 100;
 
@@ -12,8 +12,17 @@ export function readRepoName(typed: string): string | null {
   return `${owner}/${bare}`;
 }
 
+/** What GitHub says about the repo itself. */
+export interface About {
+  language: string | null;
+  stars: number;
+  /** Issues and pull requests together, because GitHub counts them that way. */
+  open: number;
+  bornAt: number;
+}
+
 export type CheckUp =
-  | { kind: "seen"; repo: string; url: string; rews: Rews; obs: Observations; workflow: string | null; tooManyPulls: boolean }
+  | { kind: "seen"; repo: string; url: string; about: About; rews: Rews; obs: Observations; workflow: string | null; tooManyPulls: boolean }
   | { kind: "archived"; repo: string }
   | { kind: "not-found" | "busy" | "unreachable" };
 
@@ -106,7 +115,8 @@ export async function examine(repo: string, now: number, fetcher: typeof fetch =
       now,
     );
     if (busy) return { kind: "busy" };
-    return { kind: "seen", repo: name, url: `https://github.com/${name}`, rews: scoreRews(obs), obs, workflow, tooManyPulls };
+    const about = { language: patient.language ?? null, stars: patient.stargazers_count, open: patient.open_issues_count, bornAt: Date.parse(patient.created_at) };
+    return { kind: "seen", repo: name, url: `https://github.com/${name}`, about, rews: scoreRews(obs), obs, workflow, tooManyPulls };
   } catch (error) {
     return { kind: error instanceof Refused ? error.kind : "unreachable" };
   }
@@ -121,22 +131,4 @@ export function mainWorkflow(runs: WorkflowRun[]): string | null {
   const busiest = [...counts].sort((a, b) => b[1] - a[1]).map(([path]) => path);
   const sounds = (path: string) => /(^|[^a-z])(ci|tests?|testing|build|checks?|node|main)([^a-z]|$)/i.test(path.split("/").at(-1)!.replace(/\.ya?ml$/, ""));
   return busiest.find(sounds) ?? busiest[0] ?? null;
-}
-
-const SAID: Record<Finding, string> = {
-  "main-build-failing": "The main build is failing, and it's been left like that where anybody could trip over it.",
-  "critical-issue": "Somebody wrote \"critical\" on an issue, and then everybody went home.",
-  "repeated-failures": "Three failed builds in a week isn't bad luck. It's a lifestyle.",
-  "overdue-dependencies": "There's a dependency update in the waiting room that has started knitting.",
-  "stale-pull-request": "Someone sent you a pull request in good faith. They have aged.",
-  "no-signs-of-life": "No commits for a month. I held a mirror to it.",
-};
-
-/** What she says out loud: the worst thing she found, and never something she didn't measure. */
-export function opinion(rews: Rews): string {
-  if (!rews.complete) return "I can't give you a score, because GitHub didn't tell me everything. I won't make one up. Try again in a bit.";
-  const [worst] = rews.findings;
-  if (worst) return SAID[worst];
-  if (!rews.monitored) return "Nothing obvious, but there are no builds to look at. It says it feels fine. They all say that.";
-  return "Nothing wrong with it. I looked twice, out of spite. Go home.";
 }

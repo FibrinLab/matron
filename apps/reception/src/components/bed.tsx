@@ -23,7 +23,7 @@ const OUTCOMES: Record<string, string> = {
 
 export function Bed({
   bed, live, onPrint,
-}: { bed: BoardBed; live: boolean; onPrint: (bed: number) => void }) {
+}: { bed: BoardBed; live: boolean; onPrint: () => void }) {
   if (bed.private) {
     return (
       <Window title={`Bed ${bed.bed}: private patient`} className="bed" id={`bed-${bed.bed}`}>
@@ -90,7 +90,7 @@ export function Bed({
             <span className="rehearsed">{bed.link.kind === "pull" ? "Pull request opened (rehearsal)" : "Owner bleeped (rehearsal)"}</span>
           ))}
         {operation?.outcome && (
-          <button type="button" id={`print-${bed.bed}`} onClick={() => onPrint(bed.bed)}>
+          <button type="button" id={`print-${bed.bed}`} onClick={onPrint}>
             Print summary
           </button>
         )}

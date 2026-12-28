@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { examine, mainWorkflow, opinion, readRepoName } from "./clinic.ts";
+import { type Seen, clerk, shareText } from "./clerking.ts";
+import { examine, mainWorkflow, readRepoName } from "./clinic.ts";
 
 const now = Date.parse("2026-12-29T12:00:00Z");
 const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
@@ -19,7 +20,7 @@ function github(answers: Record<string, unknown>) {
 }
 const run = (conclusion: string, days: number, path = ".github/workflows/ci.yml", event = "push") => ({ path, event, conclusion, created_at: ago(days) });
 const well = {
-  "a/b": { full_name: "a/b", default_branch: "trunk", archived: false },
+  "a/b": { full_name: "a/b", default_branch: "trunk", archived: false, language: "TypeScript", stargazers_count: 1, open_issues_count: 3, created_at: ago(800) },
   "a/b/actions/runs": { workflow_runs: [run("success", 1), run("success", 2)] },
   "a/b/issues": [],
   "a/b/pulls": [],
@@ -63,21 +64,28 @@ describe("a check-up", () => {
     const seen = await examine("a/b", now, fetcher);
     assert.ok(seen.kind === "seen" && seen.rews.complete);
     assert.deepEqual([seen.rews.total, seen.rews.status], [11, "critical"]);
-    assert.match(opinion(seen.rews), /main build is failing/);
+    const { diagnosis, treatment, examination, tellingOff } = clerk(seen, now);
+    assert.equal(diagnosis, "Acute build failure, untreated critical issue, recurrent build failure, chronic dependency neglect, pull request pressure sores, with prolonged unconsciousness");
+    assert.equal(treatment.length, 6);
+    assert.match(examination.join(" "), /build failed\. 3 failed builds.*open for 3 days.*waited 20 days.*for 15 days.*31 days ago/);
+    assert.match(tellingOff, /main|Main/);
   });
 
   test("a missing answer gives no score, and not a zero", async () => {
     const { fetcher } = github({ ...well, "a/b/pulls": 500 });
     const seen = await examine("a/b", now, fetcher);
     assert.ok(seen.kind === "seen" && !seen.rews.complete);
-    assert.match(opinion(seen.rews), /can't give you a score/);
+    assert.match(clerk(seen, now).tellingOff, /won't make a number up/);
+    assert.match(clerk(seen, now).diagnosis, /don't guess/);
+    assert.match(shareText(seen, clerk(seen, now), "https://x.test"), /obs overdue/);
   });
 
   test("no builds is never called a passing build", async () => {
     const { fetcher } = github({ ...well, "a/b/actions/runs": { workflow_runs: [] } });
     const seen = await examine("a/b", now, fetcher);
     assert.ok(seen.kind === "seen" && seen.rews.complete && !seen.rews.monitored);
-    assert.match(opinion(seen.rews), /no builds/);
+    assert.match(clerk(seen, now).diagnosis, /no monitor/);
+    assert.match(clerk(seen, now).treatment.join(), /Add a build/);
   });
 
   test("GitHub's limit, a missing repo, an archived one and a dead line are told apart", async () => {
@@ -98,4 +106,15 @@ test("the workflow she reads is the busiest that sounds like a test, and never a
   assert.equal(mainWorkflow(runs([[flow("release"), "push"], [flow("release"), "push"], [flow("node-tests"), "push"]])), flow("node-tests"));
   assert.equal(mainWorkflow(runs([[flow("specialcircle"), "push"], [flow("deploy"), "push"], [flow("deploy"), "push"]])), flow("deploy"));
   assert.equal(mainWorkflow(runs([[flow("ci"), "schedule"], ["dynamic/pages/pages-build-deployment", "push"]])), null);
+});
+
+test("a healthy patient is sent home, with a link that brings it back", async () => {
+  const seen = (await examine("a/b", now, github(well).fetcher)) as Seen;
+  const clerking = clerk(seen, now);
+  assert.equal(clerking.history, "TypeScript, 2 years old. 1 star. Open issues and pull requests: 3.");
+  assert.deepEqual([clerking.diagnosis, clerking.treatment.length], ["Nothing abnormal detected", 1]);
+  const text = shareText(seen, clerking, "https://ward.test");
+  assert.ok(text.endsWith("https://ward.test/?repo=a/b#clinic"));
+  assert.match(text, /stable, with an early warning score of 0/);
+  assert.equal(readRepoName(new URL(text.split("\n").at(-1)!).searchParams.get("repo")!), "a/b");
 });
