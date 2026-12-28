@@ -4,7 +4,7 @@
 
 Matron is a ward sister for your GitHub repos, built for Fly.io Hack-mas 2026. Each night she scores every repo, treats the sickest in an isolated theatre, reverses anything that makes it worse, and hands over in the morning.
 
-**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. A round with real GitHub and real Claude hasn't been run yet.
+**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). A round with real GitHub hasn't been run yet.
 
 ## Run her on your own repos
 
@@ -46,7 +46,7 @@ Optional. Cloudflare then serves the page and its API from `apps/front`, and Rec
 npx wrangler login
 npm run front:deploy                                                 # prints the page's address
 npm run front:pass -- https://matron.<your-subdomain>.workers.dev    # gives Cloudflare a pass, and Reception its hash
-npm run deploy -- --public                                           # Reception's address opens, but only to that pass
+npm run deploy -- --public --reception                               # Reception's address opens, but only to that pass
 ```
 
 Set `RECEPTION_URL` in `apps/front/wrangler.jsonc` to your own Reception first. After that, `npm run front:deploy` is all a change to the page needs. In a pipeline it takes `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` instead of a login.

@@ -180,7 +180,11 @@ export function Docs() {
                 <b>Real:</b> the tests, the harm, the verdict, the restore and its four checks. Operations and drills have run on Fly.io Sprites.
               </li>
               <li>
-                <b>Not yet:</b> a whole night with the real GitHub and the real Claude. Until then the board shows a rehearsal, and says so.
+                <b>Counted:</b> on 28 December 2026 the real Claude treated Sprout ten times on Sprites. All ten times its first fix broke a passing test, and
+                Matron caught it, undid it and proved it. Sprout is built to provoke that mistake, so this says nothing about how often it happens elsewhere.
+              </li>
+              <li>
+                <b>Not yet:</b> a whole night with the real GitHub. Until then the board shows a rehearsal, and says so.
               </li>
               <li>
                 <b>Never:</b> medicine. This is a joke about software with a serious idea in it. No patient data goes anywhere near it.

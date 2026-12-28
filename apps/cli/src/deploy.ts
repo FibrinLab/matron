@@ -13,6 +13,8 @@ export interface DeployFlags {
   public: boolean;
   /** Run a round every night at 03:00. */
   schedule: boolean;
+  /** Leave Matron, theatre and the connectors alone. */
+  receptionOnly: boolean;
   /** Print the commands instead. */
   dryRun: boolean;
 }
@@ -168,6 +170,11 @@ mkdir /srv/theatre/data`;
     register(RECEPTION, "http", 8080, site, [node, `${HOME}/site/apps/reception/server.js`]);
     // Registering the same command doesn't restart it, and there may be new files.
     for (const service of ["intake", "http"]) fly("services", "restart", RECEPTION, service, "-o", org);
+    // Her address is about to open, so the lock is tried from inside first.
+    if (front) {
+      const locked = inside(RECEPTION, `for i in $(seq 30); do code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/board || true); if [ "$code" != 000 ]; then break; fi; sleep 1; done; echo "$code"`);
+      if (!flags.dryRun && !/(^|\n)403$/.test(locked)) throw new Error(`Reception should refuse anyone without the pass, but she answered ${locked}. Her address wasn't changed`);
+    }
     if (flags.public) fly("config", "update", RECEPTION, "-o", org, "--url-auth", "public", "--private-service", "intake");
     if (!flags.dryRun) console.log(`  ${fly("url", RECEPTION, "-o", org).trim()}`);
   }
@@ -232,6 +239,10 @@ mkdir /srv/theatre/data`;
 
   try {
     if (!flags.dryRun && !existsSync(`${assetsDir}matron.mjs`)) throw new Error("Nothing has been built yet. Run npm run build");
+    if (flags.receptionOnly) {
+      deployReception();
+      return;
+    }
     createSprites();
     limitConnectors();
     const clean = deployTheatre();

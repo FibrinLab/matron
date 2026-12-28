@@ -20,4 +20,4 @@ const next = { ...deployment, front: { url: new URL(url).origin, passHash: hashP
 const { status } = spawnSync("npx", ["wrangler", "secret", "put", "FRONT_DOOR_PASS"], { cwd: `${root}apps/front`, input: pass, stdio: ["pipe", "inherit", "inherit"] });
 if (status !== 0) throw new Error("Cloudflare didn't take the pass, so nothing was saved here");
 saveDeployment(root, next);
-console.log("Saved. Now run: npm run deploy -- --public");
+console.log("Saved. Now run: npm run deploy -- --public --reception");

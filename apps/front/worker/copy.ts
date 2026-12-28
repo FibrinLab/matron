@@ -7,8 +7,8 @@ export interface Shelf {
 }
 
 export const TIMING = {
-  /** How long somebody waits for news when there's an older copy to show. */
-  patienceMs: 2_500,
+  /** How long somebody waits for news when there's an older copy to show. A sleeping Sprite takes longer, and the page asks again anyway. */
+  patienceMs: 800,
   /** After a failure, everyone gets the old copy for a while. */
   retryMs: 5_000,
 } as const;

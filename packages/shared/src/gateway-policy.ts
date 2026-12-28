@@ -26,7 +26,7 @@ export function isAllowedPath(repos: string[], pathname: string): boolean {
 /**
  * True only for the gateway's own refusal. Everything GitHub sends carries a
  * request ID, so a 403 with one means the request got through to GitHub.
- * Probe P3 must confirm this against the real gateway.
+ * Probe P3 confirmed the refusal against the real gateway.
  */
 export const isGatewayRefusal = (response: Response): boolean =>
   response.status === 403 && !response.headers.has("x-github-request-id");
