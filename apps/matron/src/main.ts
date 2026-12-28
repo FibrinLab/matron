@@ -57,6 +57,11 @@ if (command === "drills") {
     limits: { testMs: 30_000, restoreMs: DEFAULT_LIMITS.restoreMs },
   };
   const trio = config.theatresAtOnce === 3 ? new TrioTheatre({ ...theatre, host, pollMs: 250 }) : null;
+  // This starts whenever her Sprite wakes, so it's also what tidies up after a round that crashed.
+  if (trio) {
+    void trio.sweep();
+    setInterval(() => void trio.sweep(), 5 * 60_000).unref();
+  }
   createDrillServer(new DrillRoom(theatre), trio).listen(Number(port), address, () => console.log(`drills listening on ${port}`));
 } else await work(command);
 

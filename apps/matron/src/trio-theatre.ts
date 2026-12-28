@@ -71,6 +71,22 @@ export class TrioTheatre {
     return this.report();
   }
 
+  /** Destroys any copies that a crash left open. They have no spend limit of their own, so they can't be left for the next visitor to clear. */
+  async sweep(): Promise<void> {
+    const { memory, host } = this.#options;
+    if (this.#running || memory.copies().length === 0) return;
+    const id = `${DRILL_HOLDER}sweep-${randomUUID()}`;
+    // Whoever holds the lock may still be using them.
+    if (!memory.takeLock(id, this.#now())) return;
+    try {
+      await clearCopies(memory, host);
+    } catch (error) {
+      console.error(`A copy is still open: ${(error as Error).message}`);
+    } finally {
+      memory.releaseLock(id);
+    }
+  }
+
   async finished(): Promise<void> {
     await this.#running;
   }

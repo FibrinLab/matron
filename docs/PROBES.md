@@ -13,6 +13,7 @@ What Sprites 2 really does, measured on 27 December 2026 with two throwaway Spri
 | P7 | What is in the default image? | Ubuntu 26.04, Node 26.10. No `bubblewrap` |
 | P8 | Can one organisation hold two Claude API-key connectors? | **Yes** (28 December), each limited to its own label |
 | P9 | Which header carries a visitor's address? | Not run yet. Needs a public URL |
+| P11 | Can Matron copy theatre and destroy the copies through grants? | **Yes**, with no token (28 December). Three at once were open in 4.0 s |
 
 ## P1: checkpoint and restore through a grant
 
@@ -76,3 +77,25 @@ Section 13 of the spec asks for ten operations on Bed 3 with real Claude, and at
 | 3, Sprout | 5 | `REVERSED`. The first attempt broke a test, and all four checks passed after the restore | [Issue 1](https://github.com/Open-Nucleus/patient-sprout/issues/1) |
 
 GitHub's public API, read without a token, showed the same thing. The head of `main` hadn't moved on any of the three.
+
+## P11: copying theatre through a grant
+
+28 December 2026, from inside the ward Sprite, with `sprite.fork` and `sprite.destroy` granted to its label. `sprite-env` 0.1.0 has no command for a fork, so this uses the socket underneath it:
+
+```sh
+curl --unix-socket /.sprite/api.sock -X POST -H 'content-type: application/json' \
+  -d '{"id":"CHECKPOINT","new_sprite_name":"theatre-1-a-probe1"}' http://localhost/v1/sprites/theatre-1/control/fork
+sprite-env sprite destroy theatre-1-a-probe1
+```
+
+The capability is in Fly's docs. This address isn't, so it could change without notice.
+
+| Copy | Made | First health answer | Destroyed |
+|---|---|---|---|
+| One alone | 0.89 s | 2.1 s | 0.11 s |
+| Three at once | 0.78, 0.88 and 1.25 s | 2.5, 2.7 and 2.7 s | 0.92, 0.18 and 0.58 s |
+
+- A copy starts stopped and wakes on its first request. Each had a new process, and theatre kept its own.
+- A copy keeps theatre's label and network policy. **It doesn't keep the spend limit**, so a forgotten copy would have none.
+- Destroying a copy that has already gone answers `404 not_found`.
+- This was one run of three, so it doesn't show how often the platform would be busy.

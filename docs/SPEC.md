@@ -343,7 +343,7 @@ With `theatresAtOnce` set to 3, a patient whose first treatment went in and didn
 3. Each copy must have a new process, the same source hash, no contamination marker, and the baseline's test results. One that doesn't is never treated.
 4. When every copy that will open has opened, all the treatments start together. Their start and finish times are recorded.
 5. Each result goes through the same verdict against the same baseline. Of those that are "better", the one with the fewest changed lines wins, then the fewest files.
-6. All the copies are destroyed, the winner's included. Any that can't be are kept on a list and destroyed before the next three open.
+6. All the copies are destroyed, the winner's included. Any that can't be, or that a crash left behind, are on her list. She destroys those as soon as theatre is free, and always before the next three open. This matters because a copy doesn't inherit the original's spend limit.
 7. The original must still have its first process, its source hash and no marker. If not, theatre is closed.
 
 The grants for this are `sprite.fork` and `sprite.destroy` on theatre's label. The second would let her destroy `theatre-1` itself, so her code refuses any name that doesn't start with `theatre-1-`. If that failed, the loss would be a theatre that a deploy makes again.

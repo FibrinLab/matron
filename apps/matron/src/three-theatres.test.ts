@@ -75,6 +75,18 @@ describe("three theatres at once", () => {
     assert.deepEqual(t.ward.memory.copies(), []);
   });
 
+  test("copies left by a crash are swept up, unless somebody may be using them", async () => {
+    const { memory } = t.ward;
+    memory.addCopy("theatre-1-a-left");
+    assert.ok(memory.takeLock("round-1", Date.now()));
+    await open().sweep();
+    assert.equal(memory.copies().length, 1);
+    memory.releaseLock("round-1");
+    await open().sweep();
+    assert.deepEqual(memory.copies(), []);
+    assert.ok(memory.takeLock("round-2", Date.now()));
+  });
+
   test("a full platform is a failure, and theatre is clean afterwards", async () => {
     const { trio } = await run(open({ host: rig({ fork: () => Promise.reject(new Error("429")) }) }));
     assert.equal(trio!.step, "failed");
