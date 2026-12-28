@@ -88,6 +88,8 @@ matron deploy --schedule    # a round every night at 03:00
 matron deploy --public      # let anyone see the board
 ```
 
+To see how she behaves with real Claude before you trust her with a repo, run `matron trial patient-sprout --times 3`. She operates on a demo patient that can't be cured, and counts how often she catches the harm and undoes it. It uses your Claude key and never touches GitHub.
+
 ## What it costs
 
 These are estimates from list prices, not measurements: about $0.25 of Claude and under $0.10 of Sprites a round. Each Sprite stops when it reaches $1.50 a month. A round uses at most 200,000 Claude tokens, set by `tokensPerRound`.

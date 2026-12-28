@@ -60,7 +60,7 @@ npm run package                                             # builds release/mat
 npx --package ./release/matron-ward-0.1.0.tgz matron demo   # try it as a stranger would
 ```
 
-The version comes from the root `package.json`. Publishing is `npm publish ./release`, by hand.
+The version comes from the root `package.json`. Publishing is `npm publish ./release/matron-ward-<version>.tgz`, by hand.
 
 ## Documents
 
