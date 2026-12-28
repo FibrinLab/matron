@@ -99,3 +99,16 @@ The capability is in Fly's docs. This address isn't, so it could change without 
 - A copy keeps theatre's label and network policy. **It doesn't keep the spend limit**, so a forgotten copy would have none.
 - Destroying a copy that has already gone answers `404 not_found`.
 - This was one run of three, so it doesn't show how often the platform would be busy.
+
+## Three theatres on real Sprites
+
+28 December 2026, 21:33 UTC, on Mincepie, with the code that's deployed. Each was run once.
+
+| | Tried | Chosen | Copies destroyed | Whole run |
+|---|---|---|---|---|
+| Real Claude, no GitHub | A 10 of 10, B 10 of 10. C wasn't tried | A, with 2 changed lines against B's 4 | Both | 25 s, 9,506 tokens |
+| A visitor's run, with our own treatments | A 9 of 10, B 10 of 10, C 8 of 10 | B, the only safe one | All three | 13 s |
+
+- For C, Claude said that changing the shared helper "would break its stated contract", and referred it to a person. So a real case can open fewer than three theatres.
+- In both, every copy matched the original before treatment, the treatments overlapped, and the original was untouched.
+- This hasn't happened on a real round yet. It needs a patient whose first treatment fails and whose second is worth trying.
