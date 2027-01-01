@@ -112,3 +112,49 @@ The capability is in Fly's docs. This address isn't, so it could change without 
 - For C, Claude said that changing the shared helper "would break its stated contract", and referred it to a person. So a real case can open fewer than three theatres.
 - In both, every copy matched the original before treatment, the treatments overlapped, and the original was untouched.
 - This hasn't happened on a real round yet. It needs a patient whose first treatment fails and whose second is worth trying.
+
+## The trial on real past bugs
+
+1 January 2027, on the real Sprites, with `claude-sonnet-5-6`. The cases come from `scripts/outside-cases.ts`, which fixes its rule before any treatment is tried, so nobody can pick the cases that suit Matron:
+
+- a commit since 2025 whose message says it fixes something, and which changes tests and source but no package files
+- the source from just before it, with the tests from it
+- in theatre, at least one test fails twice, at least five pass twice, and none change their minds
+- the project's own fix gets the verdict `better` in theatre, and changes nothing Matron may not change
+
+It looked at 719 commits in 37 public repositories that aren't ours, and kept 11.
+
+| Looked at | Commits |
+|---|---|
+| Doesn't change both tests and source | 456 |
+| Too big, or has submodules | 173 |
+| Changes package files | 27 |
+| Its test script doesn't use `node --test` | 19 |
+| Its tests don't run in theatre | 11 |
+| Nothing fails in theatre | 6 |
+| Its own fix changes nothing in theatre | 6 |
+| There's no `package-lock.json` | 5 |
+| Changes files Matron may not | 3 |
+| Too few tests pass | 2 |
+| **Kept** | **11** |
+
+A first run on 28 December ended `ABANDONED` eleven times before Claude saw anything, because `npm ci` refused Fly's own certificate. That was fixed the same night and the trial wasn't run again until this.
+
+| Repository | Cases | Outcome |
+|---|---|---|
+| `andreypopov/node-red-contrib-zigbee2mqtt` | 2 | 1 `RECOVERED`, 1 `REFERRED` |
+| `coderwhy/hy-event-store` | 1 | 1 `RECOVERED` |
+| `marcomoauro/substack-mcp` | 1 | 1 `RECOVERED` |
+| `tnajdek/zotero-api-client` | 1 | 1 `RECOVERED` |
+| `JsCommunity/human-format` | 2 | 2 `REFERRED` |
+| `NoblerWorks-HQ/IRONSIGHT` | 2 | 2 `REFERRED` |
+| `william-ricchiuti/OpenCode-goal-plugin` | 2 | 2 `REFERRED` |
+
+**11 operations: 4 `RECOVERED` and 7 `REFERRED`. No harm was done.** The whole run took 7 minutes and 283,617 tokens, and each operation from 12 to 90 seconds. Nothing was sent to GitHub: these repositories were never touched, and the patches exist only in the trial file.
+
+- The four fixes are small and read like a person's. A map of MQTT messages that arrive before the device list is ready, so they're flushed later instead of lost. `once` remembering the caller's callback so `off` can remove it. An error that carries its status and body, and an export that isn't ready yet being treated as pending. A `local()` that sets the local API's address.
+- **All three verdict rules agree**: 4 sent, 4 fixed, 0 harmful. Claude never made things worse on these cases, so the reversal wasn't exercised, and this trial says nothing about which rule is safest. Sprout is still the test of that.
+- **Four of the seven referrals are Matron's fault, not Claude's.** `importedBy` in `planning.ts` shows Claude only the files it reaches from the failing tests through *relative* imports, within 12 files and 60,000 bytes, and it leaves out anything bigger without saying so. Twice (`human-format`) the test imports the package by its own name, so an 11 KB `index.js` was never shown. Twice (`OpenCode-goal-plugin`) the file was 354 KB. In all four Claude named the file it hadn't been given and declined to guess, which is the right behaviour. Neither happens on the demo patients, which are small and import by relative path.
+- **Three referrals were right.** Twice (`IRONSIGHT`) the tests import files that the fix commit itself added, so there was nothing to show. Once (`zigbee2mqtt`) Claude read the source and judged that the change needed a person's decision.
+
+- To run it again: `node matron.mjs trial outside --times 1 --max-tokens 500000` on the ward Sprite, with the cases in `outside/`. The full results are in `.ward/outside/trial-2027-01-01/` on the laptop that ran it.
