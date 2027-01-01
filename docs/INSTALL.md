@@ -4,14 +4,18 @@ Matron runs in your own Fly.io organisation, with your own keys. Nobody else is 
 
 ## 1. Try her first
 
-Needs Node 24. No accounts and no keys.
+Needs Node 24 and Git. No accounts and no keys.
 
 ```sh
-npm install -g matron-ward
+git clone https://github.com/FibrinLab/matron.git
+cd matron
+npm ci
+npm run package
+npm install -g ./release/matron-ward-0.1.1.tgz
 matron demo
 ```
 
-If you were given a file instead, use `npm install -g ./matron-ward-0.1.1.tgz`.
+She isn't on npm, so `npm run package` builds her into one file and the line after installs it. `0.1.1` is the version in the repo's `package.json`. If npm says you haven't permission to install for everyone, [npm has the fix](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 The demo opens a board at http://localhost:8080 and rehearses a round on three small repos. Add `--port 9000` if 8080 is taken. It has been tested on macOS and Linux, but not on Windows.
 
