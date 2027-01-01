@@ -4,7 +4,53 @@
 
 Matron is a ward sister for your GitHub repos, built for Fly.io Hack-mas 2026. Each night she scores every repo, treats the sickest in an isolated theatre, reverses anything that makes it worse, and hands over in the morning.
 
-**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). Her first round with real GitHub and real Claude ran on 28 December 2026: she opened [a pull request for Pudding](https://github.com/Open-Nucleus/patient-pudding/pull/1), and [reversed her own treatment of Sprout](https://github.com/Open-Nucleus/patient-sprout/issues/1).
+**Status:** a full night round and the ward board work on a laptop, and a real operation on Sprites passed 10 out of 10. With real Claude, all 10 trials on the patient built to be harmed ended with the harm caught, undone and proved ([results](docs/PROBES.md#the-ten-run-trial)). Her first round with real GitHub and real Claude ran on 28 December 2026: she opened [a pull request for Pudding](https://github.com/Open-Nucleus/patient-pudding/pull/1), which a person then approved and merged, and [reversed her own treatment of Sprout](https://github.com/Open-Nucleus/patient-sprout/issues/1). Since then she has run unattended on the real Sprites at 03:00 London, on 31 December and 1 January, and [the live board](https://matron.fibrinlab.workers.dev) shows each night's handover.
+
+**On other people's real bugs:** on 1 January 2027 she was tried on 11 past bugs from 7 public repositories that aren't ours, chosen by a rule fixed in advance. She fixed 4, referred 7 to a person, and harmed none. Four of those referrals were her own fault, and [the results say which](docs/PROBES.md#the-trial-on-real-past-bugs).
+
+## How she's put together
+
+```mermaid
+flowchart LR
+    CRON["Nightly automation, 03:00 London"] --> M
+
+    subgraph PRIVATE["Private Sprites"]
+        M["matron<br/>supervisor, memory, decisions"]
+        T["theatre-1<br/>runs untrusted code"]
+        C["copies of theatre<br/>one per treatment"]
+    end
+
+    subgraph PUBLIC["Public Sprite"]
+        R["reception<br/>ward board, Visiting Hours, drills"]
+    end
+
+    CF["Cloudflare<br/>the public page and its API"]
+    GW["Sprites connector gateway<br/>holds every key"]
+    GH["GitHub"]
+    AN["Claude"]
+    V["Visitors and judges"] --> CF
+    CF --> R
+
+    M -- "sanitised board snapshot" --> R
+    R -- "a drill name, or one sum. Nothing else" --> M
+    M -- "code in, patch in" --> T
+    M -- "code in, patch in" --> C
+    T -- "test results" --> M
+    C -- "test results" --> M
+    M -- "grant: checkpoint, restore, fork, destroy" --> T
+    M --> GW
+    R -- "chat only" --> GW
+    GW --> GH
+    GW --> AN
+```
+
+Three things are worth noticing in it.
+
+- **Theatre holds nothing worth stealing.** It runs code that hasn't been trusted, so it has no connector of its own, and a patient's tests run with no network at all.
+- **Matron holds the restore button, but no key.** The platform checks her grant on every checkpoint and restore. There is no Sprites token on any disk, and the gateway refuses her a merge.
+- **The verdict is code, not opinion.** Claude proposes a treatment and never marks its own work. The tests decide, and a treatment that breaks anything is undone and the undoing is proved.
+
+The [specification](docs/SPEC.md) has the grants between Sprites, the night round step by step and every limit.
 
 ## Three theatres at once
 
@@ -23,6 +69,7 @@ Needs Node 24. No accounts and no keys.
 ```sh
 npm ci
 npm run demo               # the ward board at http://localhost:8080, with a slow round to watch
+npm run demo -- --port 9000   # if 8080 is taken. The two ports above it are used too
 npm run board              # the board, showing today's round
 npm run round              # one full night round
 npm run round -- --fresh   # another one today
