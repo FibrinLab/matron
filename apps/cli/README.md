@@ -6,10 +6,14 @@ Each night Matron scores your GitHub repos and picks the sickest. She tries a fi
 
 ## Watch a round
 
-Needs Node 24. No accounts, no keys, and it leaves nothing behind.
+Needs Node 24 and Git. No accounts, no keys, and it leaves nothing behind.
 
 ```sh
-npm install -g matron-ward
+git clone https://github.com/FibrinLab/matron.git
+cd matron
+npm ci
+npm run package
+npm install -g ./release/matron-ward-0.1.1.tgz
 matron demo
 ```
 
